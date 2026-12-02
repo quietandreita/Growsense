@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DatosPlanta, validarDatosPlanta } from '../models/plantas';
+import { seleccionarFoto } from '../services/fotoService';
 import { registrarPlanta } from '../services/plantaService';
 
 export function useRegistrarPlantaViewModel() {
@@ -8,12 +9,19 @@ export function useRegistrarPlantaViewModel() {
     especie: '',
     fecha_adquisicion: '',
     descripcion: '',
+    fotoNueva: '',
   });
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
 
   const cambiar = (campo: keyof DatosPlanta, valor: string) => {
-    setDatos({ ...datos, [campo]: valor });
+    setDatos((actual) => ({ ...actual, [campo]: valor }));
+  };
+
+  // Abre la galería y guarda la foto elegida
+  const elegirFoto = async () => {
+    const uri = await seleccionarFoto();
+    if (uri) cambiar('fotoNueva', uri);
   };
 
   // Regresa true si la planta se guardó
@@ -37,5 +45,13 @@ export function useRegistrarPlantaViewModel() {
     }
   };
 
-  return { datos, cambiar, cargando, error, guardar };
+  return {
+    datos,
+    cambiar,
+    elegirFoto,
+    fotoVista: datos.fotoNueva || null, // foto que se muestra en el formulario
+    cargando,
+    error,
+    guardar,
+  };
 }

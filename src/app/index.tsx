@@ -1,24 +1,28 @@
 import { Redirect, useRouter } from 'expo-router';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import CustomButton from '../components/ui/customButton';
+import FotoPlanta from '../components/ui/fotoPlanta';
+import { fotoParaMostrar } from '../services/fotoService';
 import { usePlantasViewModel } from '../viewmodels/plantasViewModel';
 import { useSesionViewModel } from '../viewmodels/sesionViewModel';
+import { useSincronizacionViewModel } from '../viewmodels/sincronizacionViewModel';
 
 export default function Index() {
   const router = useRouter();
   const { usuario, cargando, cerrarSesion } = useSesionViewModel();
   const vm = usePlantasViewModel();
+  const sync = useSincronizacionViewModel();
 
   if (cargando) return null;
 
-  // Si no hay sesión, mandamos al login
+  // Si no hay sesión manda al login
   if (!usuario) return <Redirect href="/login" />;
 
   return (
     <View style={styles.contenedor}>
       <FlatList
         data={vm.plantas}
-        keyExtractor={(planta) => String(planta.id_planta)}
+        keyExtractor={(planta) => planta.uuid}
         ListHeaderComponent={
           <View style={styles.encabezado}>
             <Text style={styles.saludo}>Hola, {usuario.nombre} 🌱</Text>
@@ -32,9 +36,10 @@ export default function Index() {
         renderItem={({ item }) => (
           <Pressable
             style={styles.tarjeta}
-            onPress={() => router.push({ pathname: '/infoPlanta', params: { id: String(item.id_planta) } })}
+            onPress={() => router.push({ pathname: '/infoPlanta', params: { id: item.uuid } })}
           >
-            <View>
+            <FotoPlanta uri={fotoParaMostrar(item)} />
+            <View style={styles.textos}>
               <Text style={styles.nombrePlanta}>{item.nombre}</Text>
               <Text style={styles.especie}>{item.especie || 'Sin especie'}</Text>
             </View>
@@ -66,16 +71,17 @@ const styles = StyleSheet.create({
   tarjeta: {
     backgroundColor: '#fff',
     borderRadius: 12,
-    padding: 16,
+    padding: 12,
     marginHorizontal: 24,
     marginTop: 12,
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
     elevation: 2,
   },
+  textos: { flex: 1, marginLeft: 12 },
   nombrePlanta: { fontSize: 17, fontWeight: '600', color: '#1f2d21' },
   especie: { color: '#6b7f6e', marginTop: 2 },
+  sinSincronizar: { color: '#8a6200', fontSize: 12, marginTop: 4 },
   flecha: { fontSize: 24, color: '#9aa89a' },
   pie: { padding: 24 },
   botonAgregar: { padding: 16, paddingTop: 0 },

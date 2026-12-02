@@ -5,8 +5,8 @@ import { useEditarPlantaViewModel } from '../viewmodels/editarPlantaViewModel';
 
 export default function EditarPlanta() {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>(); // viene de la pantalla anterior
-  const vm = useEditarPlantaViewModel(Number(id));
+  const { id } = useLocalSearchParams<{ id: string }>(); // uuid de la planta que viene de la pantalla anterior
+  const vm = useEditarPlantaViewModel(id);
 
   const alGuardar = async () => {
     const exito = await vm.guardar();
@@ -21,6 +21,8 @@ export default function EditarPlanta() {
       <FormularioPlanta
         datos={vm.datos}
         cambiar={vm.cambiar}
+        fotoUri={vm.fotoVista}
+        onElegirFoto={vm.elegirFoto}
         error={vm.error}
         cargando={vm.cargando}
         textoBoton="Guardar cambios"

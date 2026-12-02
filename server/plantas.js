@@ -1,39 +1,118 @@
 const express = require('express');
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
 
-const COLUMNAS = `id_planta, id_usuario, nombre, especie, descripcion,
+// Carpeta donde se guardan las fotos y si no existe se crea
+const CARPETA_FOTOS = path.join(__dirname, 'uploads');
+if (!fs.existsSync(CARPETA_FOTOS)) fs.mkdirSync(CARPETA_FOTOS);
+
+// Cada foto se guarda con un nombre único
+const almacenamiento = multer.diskStorage({
+  destination: CARPETA_FOTOS,
+  filename: (req, archivo, cb) => {
+    const nombreUnico = Date.now() + '-' + Math.round(Math.random() * 1e6);
+    cb(null, nombreUnico + path.extname(archivo.originalname).toLowerCase());
+  },
+});
+
+const subir = multer({
+  storage: almacenamiento,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, archivo, cb) => {
+    const esImagen =
+      archivo.mimetype.startsWith('image/') ||
+      /\.(jpe?g|png|webp|heic|gif)$/i.test(archivo.originalname);
+    cb(null, esImagen);
+  },
+});
+
+// Recibe la foto y responde con JSON si algo sale mal
+function recibirFoto(req, res, next) {
+  subir.single('foto')(req, res, (error) => {
+    if (error) {
+      console.error('Error al subir la foto:', error.code, error.message);
+      return res.status(400).json({ mensaje: 'No se pudo subir la foto: ' + (error.code || error.message) });
+    }
+    next();
+  });
+}
+
+// Borra un archivo de la carpeta
+function borrarFoto(nombreArchivo) {
+  if (nombreArchivo) {
+    fs.unlink(path.join(CARPETA_FOTOS, nombreArchivo), () => {});
+  }
+}
+
+// Columnas que se regresan a la app
+// La fecha se formatea
+const COLUMNAS = `uuid, id_usuario, nombre, especie, descripcion, foto,
   DATE_FORMAT(fecha_adquisicion, '%Y-%m-%d') AS fecha_adquisicion`;
 
+
+// Estas rutas las usa la SINCRONIZACIÓN de la app offline-first, la planta se identifica con su "uuid", un identificador que crea el celular, así puede registrarse sin conexión y subirse luego
 module.exports = (db) => {
   const router = express.Router();
 
-  // 2.1.1 REGISTRAR PLANTA 
-  router.post('/', async (req, res) => {
-    const { id_usuario, nombre, especie, fecha_adquisicion, descripcion } = req.body;
+  // Las fotos se pueden ver en: /plantas/fotos/NOMBRE_ARCHIVO
+  router.use('/fotos', express.static(CARPETA_FOTOS));
 
+  // CREAR PLANTA
+  // Es idempotente si la app reintenta la planta no se duplica porque el uuid ya existe
+  router.post('/', recibirFoto, async (req, res) => {
+    const { uuid, id_usuario, nombre, especie, fecha_adquisicion, descripcion } = req.body;
+    const fotoNueva = req.file ? req.file.filename : null;
+
+    if (!uuid) {
+      borrarFoto(fotoNueva);
+      return res.status(400).json({ mensaje: 'Falta el identificador de la planta' });
+    }
     if (!nombre || nombre.trim() === '') {
+      borrarFoto(fotoNueva);
       return res.status(400).json({ mensaje: 'El nombre de la planta es obligatorio' });
     }
 
     try {
+      const [existentes] = await db.query('SELECT id_usuario, foto FROM plantas WHERE uuid = ?', [uuid]);
+
+      if (existentes.length > 0) {
+        // Ya existía solo la actualiza y solo si es del mismo usuario
+        if (String(existentes[0].id_usuario) !== String(id_usuario)) {
+          borrarFoto(fotoNueva);
+          return res.status(403).json({ mensaje: 'Esa planta pertenece a otro usuario' });
+        }
+        await db.query(
+          `UPDATE plantas
+           SET nombre = ?, especie = ?, descripcion = ?, fecha_adquisicion = ?, foto = COALESCE(?, foto)
+           WHERE uuid = ?`,
+          [nombre.trim(), especie || null, descripcion || null, fecha_adquisicion || null, fotoNueva, uuid]
+        );
+        if (fotoNueva) borrarFoto(existentes[0].foto);
+        return res.json({ mensaje: 'Planta registrada', foto: fotoNueva || existentes[0].foto });
+      }
+
       await db.query(
-        `INSERT INTO plantas (id_usuario, nombre, especie, descripcion, fecha_adquisicion)
-         VALUES (?, ?, ?, ?, ?)`,
-        [id_usuario, nombre.trim(), especie || null, descripcion || null, fecha_adquisicion || null]
+        `INSERT INTO plantas (uuid, id_usuario, nombre, especie, descripcion, fecha_adquisicion, foto)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [uuid, id_usuario, nombre.trim(), especie || null, descripcion || null, fecha_adquisicion || null, fotoNueva]
       );
-      res.status(201).json({ mensaje: 'Planta registrada' });
+      res.status(201).json({ mensaje: 'Planta registrada', foto: fotoNueva });
     } catch (error) {
+      borrarFoto(fotoNueva);
       console.error(error);
       res.status(500).json({ mensaje: 'Error en el servidor' });
     }
   });
 
-  // 2.1.2 CONSULTAR PLANTAS 
+  // LISTAR PLANTAS DEL USUARIO 
+  // La app la usa para bajar lo que haya en el servidor
   router.get('/', async (req, res) => {
     try {
       const [plantas] = await db.query(
         `SELECT ${COLUMNAS} FROM plantas
          WHERE id_usuario = ? AND activa = TRUE
-         ORDER BY fecha_registro DESC`,
+         ORDER BY fecha_registro ASC`,
         [req.query.id_usuario]
       );
       res.json(plantas);
@@ -43,60 +122,55 @@ module.exports = (db) => {
     }
   });
 
-  // 2.1.2 CONSULTAR UNA PLANTA 
-  router.get('/:id', async (req, res) => {
-    try {
-      const [filas] = await db.query(
-        `SELECT ${COLUMNAS} FROM plantas
-         WHERE id_planta = ? AND id_usuario = ? AND activa = TRUE`,
-        [req.params.id, req.query.id_usuario]
-      );
-      if (filas.length === 0) {
-        return res.status(404).json({ mensaje: 'Planta no encontrada' });
-      }
-      res.json(filas[0]);
-    } catch (error) {
-      console.error(error);
-      res.status(500).json({ mensaje: 'Error en el servidor' });
-    }
-  });
-
-  // 2.1.3 EDITAR PLANTA
-  router.put('/:id', async (req, res) => {
+  // EDITAR PLANTA 
+  router.put('/:uuid', recibirFoto, async (req, res) => {
     const { id_usuario, nombre, especie, fecha_adquisicion, descripcion } = req.body;
+    const fotoNueva = req.file ? req.file.filename : null;
 
     if (!nombre || nombre.trim() === '') {
+      borrarFoto(fotoNueva);
       return res.status(400).json({ mensaje: 'El nombre de la planta no puede quedar vacío' });
     }
 
     try {
-      // Solo el dueño puede modificarla
+      // Guardamos el nombre de la foto anterior para borrarla si la reemplazan
+      const [antes] = await db.query(
+        'SELECT foto FROM plantas WHERE uuid = ? AND id_usuario = ?',
+        [req.params.uuid, id_usuario]
+      );
+
+      // Con id_usuario en el WHERE, solo el dueño puede modificarla y si no llega foto nueva se quda la que ya tenía
       const [resultado] = await db.query(
         `UPDATE plantas
-         SET nombre = ?, especie = ?, descripcion = ?, fecha_adquisicion = ?
-         WHERE id_planta = ? AND id_usuario = ? AND activa = TRUE`,
+         SET nombre = ?, especie = ?, descripcion = ?, fecha_adquisicion = ?,
+             foto = COALESCE(?, foto)
+         WHERE uuid = ? AND id_usuario = ? AND activa = TRUE`,
         [nombre.trim(), especie || null, descripcion || null, fecha_adquisicion || null,
-         req.params.id, id_usuario]
+         fotoNueva, req.params.uuid, id_usuario]
       );
+
       if (resultado.affectedRows === 0) {
+        borrarFoto(fotoNueva);
         return res.status(404).json({ mensaje: 'Planta no encontrada' });
       }
-      res.json({ mensaje: 'Planta actualizada' });
+
+      if (fotoNueva && antes.length > 0) borrarFoto(antes[0].foto);
+      res.json({ mensaje: 'Planta actualizada', foto: fotoNueva || (antes.length > 0 ? antes[0].foto : null) });
     } catch (error) {
+      borrarFoto(fotoNueva);
       console.error(error);
       res.status(500).json({ mensaje: 'Error en el servidor' });
     }
   });
 
-  //  2.1.4 ELIMINAR PLANTA 
-  // No borra el registro lo marca como inactivo y se guarda la fecha
-
-  router.delete('/:id', async (req, res) => {
+  // ELIMINAR PLANTA
+  // No se borra el registro, se marca como inactivo y se guarda la fecha
+  router.delete('/:uuid', async (req, res) => {
     try {
       const [resultado] = await db.query(
         `UPDATE plantas SET activa = FALSE, fecha_eliminacion = NOW()
-         WHERE id_planta = ? AND id_usuario = ? AND activa = TRUE`,
-        [req.params.id, req.query.id_usuario]
+         WHERE uuid = ? AND id_usuario = ? AND activa = TRUE`,
+        [req.params.uuid, req.query.id_usuario]
       );
       if (resultado.affectedRows === 0) {
         return res.status(404).json({ mensaje: 'Planta no encontrada' });

@@ -20,6 +20,8 @@ export default function NuevaPlanta() {
       <FormularioPlanta
         datos={vm.datos}
         cambiar={vm.cambiar}
+        fotoUri={vm.fotoVista}
+        onElegirFoto={vm.elegirFoto}
         error={vm.error}
         cargando={vm.cargando}
         textoBoton="Guardar planta"

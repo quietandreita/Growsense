@@ -1,4 +1,4 @@
-
+// Usuario tal como lo regresa el servidor sin contraseña
 export interface Usuario {
   id_usuario: number;
   id_rol: number;

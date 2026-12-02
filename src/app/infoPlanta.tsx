@@ -1,12 +1,14 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import CustomButton from '../components/ui/customButton';
+import FotoPlanta from '../components/ui/fotoPlanta';
+import { fotoParaMostrar } from '../services/fotoService';
 import { useInfoPlantaViewModel } from '../viewmodels/infoPlantaViewModel';
 
 export default function InfoPlanta() {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>(); // viene de la lista
-  const vm = useInfoPlantaViewModel(Number(id));
+  const { id } = useLocalSearchParams<{ id: string }>(); // uuid de la planta que viene de la lista
+  const vm = useInfoPlantaViewModel(id);
 
   // Pide confirmación antes de eliminar
   const confirmarEliminar = () => {
@@ -33,6 +35,7 @@ export default function InfoPlanta() {
 
   return (
     <ScrollView contentContainerStyle={styles.contenedor}>
+      <FotoPlanta uri={fotoParaMostrar(vm.planta)} grande />
       <Text style={styles.nombre}>{vm.planta.nombre}</Text>
 
       <View style={styles.tarjeta}>
@@ -48,7 +51,7 @@ export default function InfoPlanta() {
 
       <CustomButton
         titulo="Editar planta"
-        onPress={() => router.push({ pathname: '/editar_planta', params: { id: String(id) } })}
+        onPress={() => router.push({ pathname: '/editar_planta', params: { id } })}
       />
       <CustomButton titulo="Eliminar planta" onPress={confirmarEliminar} secundario />
     </ScrollView>
@@ -57,7 +60,8 @@ export default function InfoPlanta() {
 
 const styles = StyleSheet.create({
   contenedor: { padding: 24 },
-  nombre: { fontSize: 28, fontWeight: 'bold', color: '#2f7d3b', marginBottom: 16 },
+  nombre: { fontSize: 28, fontWeight: 'bold', color: '#2f7d3b', marginBottom: 8 },
+  pendiente: { color: '#8a6200', marginBottom: 12 },
   tarjeta: { backgroundColor: '#eef5ee', borderRadius: 12, padding: 16, marginBottom: 16 },
   etiqueta: { fontSize: 13, color: '#5f7a63', marginTop: 8 },
   valor: { fontSize: 16, color: '#1f2d21' },

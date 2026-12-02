@@ -12,8 +12,8 @@ export default function CustomButton({ titulo, onPress, cargando, secundario }: 
     <Pressable
       style={[styles.boton, secundario && styles.secundario]}
       onPress={onPress}
-      disabled={cargando} 
-      >
+      disabled={cargando}
+    >
       {cargando ? (
         <ActivityIndicator color={secundario ? '#2f7d3b' : '#fff'} />
       ) : (
@@ -35,5 +35,3 @@ const styles = StyleSheet.create({
   texto: { color: '#fff', fontSize: 16, fontWeight: '600' },
   textoSecundario: { color: '#2f7d3b' },
 });
-
-
