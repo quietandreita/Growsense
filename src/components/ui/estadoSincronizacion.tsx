@@ -1,39 +1,33 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { colores } from '../../theme/colores';
+import Icono, { NombreIcono } from './icono';
 
 interface Props {
-  enLinea: boolean;
-  pendientes: number;
-  sincronizando: boolean;
+  texto: string;
+  tipo: 'ok' | 'pendiente' | 'sinConexion';
+  mostrarBoton: boolean;
   onSincronizar: () => void;
 }
 
-// Aviso que indica si hay conexión y cuántos cambios faltan por sincronizar
-export default function EstadoSincronizacion({ enLinea, pendientes, sincronizando, onSincronizar }: Props) {
-  const palabra = pendientes === 1 ? 'cambio' : 'cambios';
+// cada estado tiene su ícono y su color
+const iconos: Record<Props['tipo'], NombreIcono> = {
+  ok: 'cloud-done-outline',
+  pendiente: 'sync-outline',
+  sinConexion: 'cloud-offline-outline',
+};
+const fondos: Record<Props['tipo'], string> = {
+  ok: colores.verdeClaro,
+  pendiente: colores.rosaClaro,
+  sinConexion: colores.aviso,
+};
 
-  let texto = 'Todo sincronizado';
-  let estilo = styles.ok;
-
-  if (!enLinea) {
-    texto =
-      pendientes > 0
-        ? `Sin conexión. ${pendientes} ${palabra} guardados en el celular.`
-        : 'Sin conexión. Tus cambios se guardan en el celular.';
-    estilo = styles.sinConexion;
-  } else if (sincronizando) {
-    texto = 'Sincronizando...';
-    estilo = styles.pendiente;
-  } else if (pendientes > 0) {
-    texto = `${pendientes} ${palabra} por sincronizar`;
-    estilo = styles.pendiente;
-  }
-
-  const puedeSincronizar = enLinea && pendientes > 0 && !sincronizando;
-
+// aviso que muestra si hay conexión y cuántos cambios faltan por sincronizar
+export default function EstadoSincronizacion({ texto, tipo, mostrarBoton, onSincronizar }: Props) {
   return (
-    <View style={[styles.contenedor, estilo]}>
+    <View style={[styles.contenedor, { backgroundColor: fondos[tipo] }]}>
+      <Icono nombre={iconos[tipo]} tamano={22} color={colores.verdeOscuro} />
       <Text style={styles.texto}>{texto}</Text>
-      {puedeSincronizar && (
+      {mostrarBoton && (
         <Pressable onPress={onSincronizar}>
           <Text style={styles.boton}>Sincronizar ahora</Text>
         </Pressable>
@@ -45,16 +39,13 @@ export default function EstadoSincronizacion({ enLinea, pendientes, sincronizand
 const styles = StyleSheet.create({
   contenedor: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    borderRadius: 10,
+    gap: 10,
+    borderRadius: 16,
     paddingVertical: 10,
     paddingHorizontal: 14,
     marginTop: 12,
   },
-  ok: { backgroundColor: '#e3eee3' },
-  pendiente: { backgroundColor: '#e1ecf7' },
-  sinConexion: { backgroundColor: '#fff1cc' },
-  texto: { flex: 1, color: '#1f2d21', fontSize: 14 },
-  boton: { color: '#2f7d3b', fontWeight: '600', marginLeft: 12 },
+  texto: { flex: 1, color: colores.texto, fontSize: 14 },
+  boton: { color: colores.rosaOscuro, fontWeight: '700' },
 });

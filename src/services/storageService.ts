@@ -1,11 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// Todas las claves que se guardan con AsyncStorage para que TypeScript sepa qué tipo de dato se guarda en cada una
+// Todas las claves que se guardan con AsyncStorage, así no se escriben a mano en cada archivo
 export enum StorageKeys {
   SESION = 'usuario_sesion',
+  NOTIFICACIONES = 'notificaciones_activas',
 }
 
-// AsyncStorage guarda solo texto, este servicio convierte los objetos a JSON y de regreso y usa tipos genéricos de TypeScript para saber qué tipo de dato se guarda
+// AsyncStorage guarda solo texto Este servicio convierte los objetos a JSON y de regreso
+// y usa tipos genéricos de TypeScript para saber qué tipo de dato se guarda
 class StorageService {
   async setItem<T>(clave: StorageKeys, valor: T): Promise<void> {
     try {

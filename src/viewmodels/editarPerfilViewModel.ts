@@ -1,14 +1,17 @@
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Usuario } from '../models/usuarios';
+import { DatosEdicion, Usuario, validarEdicion } from '../models/usuarios';
 import { editarUsuario, obtenerSesion } from '../services/authService';
+import { avisar } from './dialogos';
 
 export function useEditarPerfilViewModel() {
+  const router = useRouter();
   const [usuario, setUsuario] = useState<Usuario | null>(null);
-  const [datos, setDatos] = useState({ nombre: '', apellido: '', correo: '' });
+  const [datos, setDatos] = useState<DatosEdicion>({ nombre: '', apellido: '', correo: '' });
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
 
-  // Al abrir la pantalla, se llenan los campos con los datos actuales
+  // al abrir la pantalla se llenan los campos con los datos actuales
   useEffect(() => {
     obtenerSesion().then((u) => {
       if (u) {
@@ -18,29 +21,27 @@ export function useEditarPerfilViewModel() {
     });
   }, []);
 
-  const cambiar = (campo: keyof typeof datos, valor: string) => {
+  const cambiar = (campo: keyof DatosEdicion, valor: string) => {
     setDatos({ ...datos, [campo]: valor });
   };
 
-  const guardar = async (): Promise<boolean> => {
-    if (!usuario) return false;
-    if (!datos.nombre || !datos.apellido || !datos.correo) {
-      setError('Completa todos los campos');
-      return false;
-    }
-    if (!datos.correo.includes('@')) {
-      setError('El correo no es válido');
-      return false;
+  const guardar = async () => {
+    if (!usuario) return;
+
+    const mensaje = validarEdicion(datos);
+    if (mensaje !== '') {
+      setError(mensaje);
+      return;
     }
 
     try {
       setCargando(true);
       setError('');
       await editarUsuario(usuario.id_usuario, datos);
-      return true;
+      avisar('Listo', 'Tu información fue actualizada');
+      router.back();
     } catch (e: any) {
       setError(e.message);
-      return false;
     } finally {
       setCargando(false);
     }

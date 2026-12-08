@@ -1,23 +1,12 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, ScrollView, StyleSheet } from 'react-native';
 import FormularioPlanta from '../components/formularioPlanta';
+import Pantalla from '../components/ui/pantalla';
 import { useEditarPlantaViewModel } from '../viewmodels/editarPlantaViewModel';
 
 export default function EditarPlanta() {
-  const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>(); // uuid de la planta que viene de la pantalla anterior
-  const vm = useEditarPlantaViewModel(id);
-
-  const alGuardar = async () => {
-    const exito = await vm.guardar();
-    if (exito) {
-      Alert.alert('Listo', 'Los cambios fueron guardados.');
-      router.back();
-    }
-  };
+  const vm = useEditarPlantaViewModel();
 
   return (
-    <ScrollView contentContainerStyle={styles.contenedor}>
+    <Pantalla>
       <FormularioPlanta
         datos={vm.datos}
         cambiar={vm.cambiar}
@@ -26,12 +15,8 @@ export default function EditarPlanta() {
         error={vm.error}
         cargando={vm.cargando}
         textoBoton="Guardar cambios"
-        onGuardar={alGuardar}
+        onGuardar={vm.guardar}
       />
-    </ScrollView>
+    </Pantalla>
   );
 }
-
-const styles = StyleSheet.create({
-  contenedor: { padding: 24 },
-});

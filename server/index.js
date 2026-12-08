@@ -2,14 +2,12 @@ const express = require('express');
 const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const mysql = require('mysql2/promise');
-const rutasPlantas = require('./plantas'); 
 
 const app = express();
 app.use(cors());
 app.use(express.json());
-app.use((req, res, next) => { console.log(req.method, req.url); next(); });
 
-// Conexión a MySQL 
+// Conexión a MySQL
 const db = mysql.createPool({
   host: 'localhost',
   user: 'root',
@@ -17,10 +15,13 @@ const db = mysql.createPool({
   database: 'GrowSense',
 });
 
-app.use('/plantas', rutasPlantas(db)); // Usar las rutas de plantas
-const ROL_USUARIO = 2; //  1 = ADMIN, 2 = USUARIO
 
-// ---------- REGISTRAR USUARIO ----------
+// Rutas de plantas, y dentro de ellas cuidados y recordatorios
+const rutasPlantas = require('./plantas');
+app.use('/plantas', rutasPlantas(db));
+const ROL_USUARIO = 2; // En la tabla roles, 1 ADMIN, 2 USUARIO
+
+// REGISTRAR USUARIO
 app.post('/registro', async (req, res) => {
   const { nombre, apellido, correo, contrasena } = req.body;
   try {
@@ -39,7 +40,7 @@ app.post('/registro', async (req, res) => {
   }
 });
 
-// ---------- INICIAR SESIÓN ----------
+// INICIAR SESIÓN
 app.post('/login', async (req, res) => {
   const { correo, contrasena } = req.body;
   try {
@@ -71,7 +72,7 @@ app.post('/login', async (req, res) => {
   }
 });
 
-// ---------- EDITAR INFORMACIÓN ----------
+// EDITAR INFORMACIÓN
 app.put('/usuarios/:id', async (req, res) => {
   const { nombre, apellido, correo } = req.body;
   try {
@@ -89,8 +90,9 @@ app.put('/usuarios/:id', async (req, res) => {
   }
 });
 
-// ---------- RECUPERAR CONTRASEÑA ----------
-// Se cambia la contraseña con solo el correo
+// RECUPERAR CONTRASEÑA
+// Versión sencilla para el sprint, se cambia la contraseña con solo el correo
+// En una app real se enviaría un código o enlace al correo
 app.post('/recuperar', async (req, res) => {
   const { correo, nuevaContrasena } = req.body;
   try {

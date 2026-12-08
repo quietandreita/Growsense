@@ -1,0 +1,20 @@
+// paleta de la app, crema con verde y rosa pastel
+export const colores = {
+  verde: '#5b8a64',
+  verdeOscuro: '#3f5b48',
+  verdeClaro: '#e0eacf',
+  verdeSuave: '#a8bfa3',
+  rosa: '#f6c9d4',
+  rosaClaro: '#fdeceb',
+  rosaOscuro: '#c9626f',
+  crema: '#fbf5e6',
+  fondo: '#f8f5ee',
+  blanco: '#ffffff',
+  texto: '#2f4a3a',
+  textoSuave: '#8aa08f',
+  borde: '#ece6d8',
+  error: '#b3261e',
+  aviso: '#fff4d6',
+  avisoTexto: '#7a5a00',
+  naranja: '#e8a33d',
+};

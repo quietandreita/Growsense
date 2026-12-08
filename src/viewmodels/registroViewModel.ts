@@ -1,8 +1,12 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { FormularioRegistro, validarRegistro } from '../models/usuarios';
 import { registrarUsuario } from '../services/authService';
+import { avisar } from './dialogos';
 
 export function useRegistroViewModel() {
-  const [datos, setDatos] = useState({
+  const router = useRouter();
+  const [datos, setDatos] = useState<FormularioRegistro>({
     nombre: '',
     apellido: '',
     correo: '',
@@ -12,27 +16,15 @@ export function useRegistroViewModel() {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
 
-  const cambiar = (campo: keyof typeof datos, valor: string) => {
+  const cambiar = (campo: keyof FormularioRegistro, valor: string) => {
     setDatos({ ...datos, [campo]: valor });
   };
 
-  // Regresa true si el registro salió bien
-  const registrar = async (): Promise<boolean> => {
-    if (!datos.nombre || !datos.apellido || !datos.correo || !datos.contrasena) {
-      setError('Completa todos los campos');
-      return false;
-    }
-    if (!datos.correo.includes('@')) {
-      setError('El correo no es válido');
-      return false;
-    }
-    if (datos.contrasena.length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres');
-      return false;
-    }
-    if (datos.contrasena !== datos.confirmar) {
-      setError('Las contraseñas no coinciden');
-      return false;
+  const registrar = async () => {
+    const mensaje = validarRegistro(datos);
+    if (mensaje !== '') {
+      setError(mensaje);
+      return;
     }
 
     try {
@@ -44,10 +36,10 @@ export function useRegistroViewModel() {
         correo: datos.correo,
         contrasena: datos.contrasena,
       });
-      return true;
+      avisar('Listo', 'Tu cuenta fue creada, ya puedes iniciar sesión');
+      router.replace('/login');
     } catch (e: any) {
       setError(e.message);
-      return false;
     } finally {
       setCargando(false);
     }

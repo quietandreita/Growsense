@@ -1,69 +1,94 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import CustomButton from '../components/ui/customButton';
-import FotoPlanta from '../components/ui/fotoPlanta';
-import { fotoParaMostrar } from '../services/fotoService';
+import IconoTipoCuidado from '../components/ui/iconoTipoCuidado';
+import MensajeError from '../components/ui/mensajeError';
+import Pantalla from '../components/ui/pantalla';
+import PortadaPlanta from '../components/ui/portadaPlanta';
+import TarjetaDato from '../components/ui/tarjetaDato';
+import { colores } from '../theme/colores';
 import { useInfoPlantaViewModel } from '../viewmodels/infoPlantaViewModel';
 
 export default function InfoPlanta() {
-  const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>(); // uuid de la planta que viene de la lista
-  const vm = useInfoPlantaViewModel(id);
+  const vm = useInfoPlantaViewModel();
 
-  // Pide confirmación antes de eliminar
-  const confirmarEliminar = () => {
-    Alert.alert('Eliminar planta', `¿Seguro que quieres eliminar "${vm.planta?.nombre}"?`, [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Eliminar',
-        style: 'destructive',
-        onPress: async () => {
-          const exito = await vm.eliminar();
-          if (exito) {
-            Alert.alert('Listo', 'La planta fue eliminada.');
-            router.replace('/');
-          }
-        },
-      },
-    ]);
-  };
-
-  if (vm.error !== '') {
-    return <Text style={styles.error}>{vm.error}</Text>;
+  if (!vm.planta) {
+    return (
+      <Pantalla>
+        <MensajeError texto={vm.error} />
+      </Pantalla>
+    );
   }
-  if (!vm.planta) return null;
 
   return (
-    <ScrollView contentContainerStyle={styles.contenedor}>
-      <FotoPlanta uri={fotoParaMostrar(vm.planta)} grande />
-      <Text style={styles.nombre}>{vm.planta.nombre}</Text>
+    <Pantalla>
+      <PortadaPlanta uri={vm.planta.fotoUri} titulo={vm.planta.nombre} subtitulo={vm.planta.especie} />
+      {vm.planta.pendiente && <Text style={styles.pendiente}>Sin sincronizar</Text>}
 
-      <View style={styles.tarjeta}>
-        <Text style={styles.etiqueta}>Especie</Text>
-        <Text style={styles.valor}>{vm.planta.especie || 'Sin especificar'}</Text>
-
-        <Text style={styles.etiqueta}>Fecha de adquisición</Text>
-        <Text style={styles.valor}>{vm.planta.fecha_adquisicion || 'Sin especificar'}</Text>
-
-        <Text style={styles.etiqueta}>Notas</Text>
-        <Text style={styles.valor}>{vm.planta.descripcion || 'Sin notas'}</Text>
+      <View style={styles.resumen}>
+        <TarjetaDato icono="water" valor={vm.resumen.proximoRiego} etiqueta="Próximo riego" />
+        <TarjetaDato icono="sunny-outline" valor={vm.resumen.frecuencia} etiqueta="Frecuencia" tono="crema" />
+        <TarjetaDato icono="leaf-outline" valor={vm.resumen.ultimoCuidado} etiqueta="Último cuidado" />
       </View>
 
-      <CustomButton
-        titulo="Editar planta"
-        onPress={() => router.push({ pathname: '/editar_planta', params: { id } })}
-      />
-      <CustomButton titulo="Eliminar planta" onPress={confirmarEliminar} secundario />
-    </ScrollView>
+      <MensajeError texto={vm.error} />
+      <CustomButton titulo="Registrar riego de hoy" icono="water" onPress={vm.registrarRiegoHoy} />
+
+      <View style={styles.encabezado}>
+        <Text style={styles.seccion}>Historial de cuidados</Text>
+        <Pressable onPress={vm.verHistorial}>
+          <Text style={styles.verTodo}>Ver todo</Text>
+        </Pressable>
+      </View>
+
+      {vm.recientes.length === 0 && <Text style={styles.vacio}>Todavía no hay cuidados registrados</Text>}
+      {vm.recientes.map((c) => (
+        <View key={c.uuid} style={styles.cuidado}>
+          <View style={styles.icono}>
+            <IconoTipoCuidado tipo={c.tipo} tamano={20} color={colores.verde} />
+          </View>
+          <View style={styles.datos}>
+            <Text style={styles.tipo}>{c.tipoTexto}</Text>
+            <Text style={styles.notas}>{c.notas}</Text>
+          </View>
+          <Text style={styles.fecha}>{c.fecha}</Text>
+        </View>
+      ))}
+
+      <Text style={styles.seccion}>Más opciones</Text>
+      <CustomButton titulo="Recordatorios" icono="notifications-outline" secundario onPress={vm.verRecordatorios} />
+      <CustomButton titulo="Observaciones" icono="document-text-outline" secundario onPress={vm.verObservaciones} />
+      <CustomButton titulo="Editar planta" icono="pencil-outline" secundario onPress={vm.editar} />
+      <CustomButton titulo="Eliminar planta" icono="trash-outline" peligro onPress={vm.eliminar} />
+    </Pantalla>
   );
 }
 
 const styles = StyleSheet.create({
-  contenedor: { padding: 24 },
-  nombre: { fontSize: 28, fontWeight: 'bold', color: '#2f7d3b', marginBottom: 8 },
-  pendiente: { color: '#8a6200', marginBottom: 12 },
-  tarjeta: { backgroundColor: '#eef5ee', borderRadius: 12, padding: 16, marginBottom: 16 },
-  etiqueta: { fontSize: 13, color: '#5f7a63', marginTop: 8 },
-  valor: { fontSize: 16, color: '#1f2d21' },
-  error: { color: '#b3261e', padding: 24 },
+  pendiente: { color: colores.rosaOscuro, marginBottom: 8, textAlign: 'center' },
+  resumen: { flexDirection: 'row', gap: 10 },
+  encabezado: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 24, marginBottom: 12 },
+  seccion: { fontSize: 17, fontWeight: '700', color: colores.verdeOscuro, marginTop: 8 },
+  verTodo: { color: colores.verde, fontWeight: '600' },
+  vacio: { color: colores.textoSuave },
+  cuidado: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colores.blanco,
+    borderRadius: 20,
+    padding: 12,
+    marginBottom: 10,
+  },
+  icono: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: colores.verdeClaro,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  datos: { flex: 1 },
+  tipo: { fontWeight: '700', color: colores.verdeOscuro, fontSize: 15 },
+  notas: { color: colores.textoSuave, fontSize: 13 },
+  fecha: { color: colores.textoSuave, fontSize: 12 },
 });

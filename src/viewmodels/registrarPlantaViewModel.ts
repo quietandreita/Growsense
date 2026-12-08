@@ -1,9 +1,14 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { DatosPlanta, validarDatosPlanta } from '../models/plantas';
 import { seleccionarFoto } from '../services/fotoService';
+import { idTipoRiego } from '../services/cuidadoService';
 import { registrarPlanta } from '../services/plantaService';
+import { programarRecordatorio } from '../services/recordatorioService';
+import { avisar } from './dialogos';
 
 export function useRegistrarPlantaViewModel() {
+  const router = useRouter();
   const [datos, setDatos] = useState<DatosPlanta>({
     nombre: '',
     especie: '',
@@ -11,6 +16,7 @@ export function useRegistrarPlantaViewModel() {
     descripcion: '',
     fotoNueva: '',
   });
+  const [frecuencia, setFrecuencia] = useState(7); // cada cuántos días se riega
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
 
@@ -18,28 +24,33 @@ export function useRegistrarPlantaViewModel() {
     setDatos((actual) => ({ ...actual, [campo]: valor }));
   };
 
-  // Abre la galería y guarda la foto elegida
+  // abre la galería y guarda la foto elegida
   const elegirFoto = async () => {
     const uri = await seleccionarFoto();
     if (uri) cambiar('fotoNueva', uri);
   };
 
-  // Regresa true si la planta se guardó
-  const guardar = async (): Promise<boolean> => {
+  const guardar = async () => {
     const mensaje = validarDatosPlanta(datos);
     if (mensaje !== '') {
       setError(mensaje);
-      return false;
+      return;
     }
 
     try {
       setCargando(true);
       setError('');
-      await registrarPlanta(datos);
-      return true;
+      const uuid = await registrarPlanta(datos);
+
+      // con la frecuencia elegida se programa el recordatorio de riego de la planta
+      const idRiego = await idTipoRiego();
+      if (idRiego !== null) {
+        await programarRecordatorio(uuid, { id_tipo_cuidado: idRiego, frecuencia_dias: String(frecuencia) });
+      }
+      avisar('Listo', 'Tu planta fue registrada');
+      router.back();
     } catch (e: any) {
       setError(e.message);
-      return false;
     } finally {
       setCargando(false);
     }
@@ -49,7 +60,9 @@ export function useRegistrarPlantaViewModel() {
     datos,
     cambiar,
     elegirFoto,
-    fotoVista: datos.fotoNueva || null, // foto que se muestra en el formulario
+    fotoVista: datos.fotoNueva || null,
+    frecuencia,
+    cambiarFrecuencia: setFrecuencia,
     cargando,
     error,
     guardar,

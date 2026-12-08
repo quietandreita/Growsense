@@ -1,35 +1,32 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { validarRecuperacion } from '../models/usuarios';
 import { recuperarContrasena } from '../services/authService';
+import { avisar } from './dialogos';
 
 export function useRecuperarContraViewModel() {
+  const router = useRouter();
   const [correo, setCorreo] = useState('');
   const [nueva, setNueva] = useState('');
   const [confirmar, setConfirmar] = useState('');
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
 
-  const recuperar = async (): Promise<boolean> => {
-    if (!correo || !nueva) {
-      setError('Completa todos los campos');
-      return false;
-    }
-    if (nueva.length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres');
-      return false;
-    }
-    if (nueva !== confirmar) {
-      setError('Las contraseñas no coinciden');
-      return false;
+  const recuperar = async () => {
+    const mensaje = validarRecuperacion(correo, nueva, confirmar);
+    if (mensaje !== '') {
+      setError(mensaje);
+      return;
     }
 
     try {
       setCargando(true);
       setError('');
       await recuperarContrasena(correo, nueva);
-      return true;
+      avisar('Listo', 'Tu contraseña fue actualizada');
+      router.replace('/login');
     } catch (e: any) {
       setError(e.message);
-      return false;
     } finally {
       setCargando(false);
     }

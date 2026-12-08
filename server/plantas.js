@@ -3,11 +3,11 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 
-// Carpeta donde se guardan las fotos y si no existe se crea
+// Carpeta donde se guardan las fotos, se crea sola si no existe
 const CARPETA_FOTOS = path.join(__dirname, 'uploads');
 if (!fs.existsSync(CARPETA_FOTOS)) fs.mkdirSync(CARPETA_FOTOS);
 
-// Cada foto se guarda con un nombre único
+// Cada foto se guarda con un nombre único para que no se encimen
 const almacenamiento = multer.diskStorage({
   destination: CARPETA_FOTOS,
   filename: (req, archivo, cb) => {
@@ -18,7 +18,8 @@ const almacenamiento = multer.diskStorage({
 
 const subir = multer({
   storage: almacenamiento,
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: 5 * 1024 * 1024 }, // máximo 5 MB
+  // Solo imágenes, se revisa el tipo, o la extensión si el tipo llega vacío
   fileFilter: (req, archivo, cb) => {
     const esImagen =
       archivo.mimetype.startsWith('image/') ||
@@ -27,7 +28,7 @@ const subir = multer({
   },
 });
 
-// Recibe la foto y responde con JSON si algo sale mal
+// Recibe la foto, campo foto y responde con JSON si algo sale mal
 function recibirFoto(req, res, next) {
   subir.single('foto')(req, res, (error) => {
     if (error) {
@@ -38,7 +39,7 @@ function recibirFoto(req, res, next) {
   });
 }
 
-// Borra un archivo de la carpeta
+// Borra un archivo de la carpeta de fotos, si existe
 function borrarFoto(nombreArchivo) {
   if (nombreArchivo) {
     fs.unlink(path.join(CARPETA_FOTOS, nombreArchivo), () => {});
@@ -46,20 +47,30 @@ function borrarFoto(nombreArchivo) {
 }
 
 // Columnas que se regresan a la app
-// La fecha se formatea
+// La fecha se formatea aquí para evitar problemas de zona horaria
 const COLUMNAS = `uuid, id_usuario, nombre, especie, descripcion, foto,
   DATE_FORMAT(fecha_adquisicion, '%Y-%m-%d') AS fecha_adquisicion`;
 
-
-// Estas rutas las usa la SINCRONIZACIÓN de la app offline-first, la planta se identifica con su "uuid", un identificador que crea el celular, así puede registrarse sin conexión y subirse luego
+// 
+// Estas rutas las usa la SINCRONIZACIÓN de la app, offline first
+// La planta se identifica con su uuid, un identificador que crea el
+// celular, así puede registrarse sin conexión y subirse después
+// 
 module.exports = (db) => {
   const router = express.Router();
 
-  // Las fotos se pueden ver en: /plantas/fotos/NOMBRE_ARCHIVO
+  // Las fotos se pueden ver en, plantas fotos NOMBRE ARCHIVO
   router.use('/fotos', express.static(CARPETA_FOTOS));
 
+  // Las rutas de cuidados viven en el archivo cuidados y quedan en plantas cuidados
+  // Se conectan aquí para no tener que modificar el archivo index
+  router.use('/cuidados', require('./cuidados')(db));
+  router.use('/recordatorios', require('./recordatorios')(db));
+  router.use('/observaciones', require('./observaciones')(db));
+
   // CREAR PLANTA
-  // Es idempotente si la app reintenta la planta no se duplica porque el uuid ya existe
+  // Es idempotente, si la app reintenta por ejemplo, se cayó la red justo
+  // después de guardar, la planta no se duplica porque el uuid ya existe
   router.post('/', recibirFoto, async (req, res) => {
     const { uuid, id_usuario, nombre, especie, fecha_adquisicion, descripcion } = req.body;
     const fotoNueva = req.file ? req.file.filename : null;
@@ -77,7 +88,7 @@ module.exports = (db) => {
       const [existentes] = await db.query('SELECT id_usuario, foto FROM plantas WHERE uuid = ?', [uuid]);
 
       if (existentes.length > 0) {
-        // Ya existía solo la actualiza y solo si es del mismo usuario
+        // Ya existía, solo la actualizamos, y solo si es del mismo usuario
         if (String(existentes[0].id_usuario) !== String(id_usuario)) {
           borrarFoto(fotoNueva);
           return res.status(403).json({ mensaje: 'Esa planta pertenece a otro usuario' });
@@ -105,8 +116,8 @@ module.exports = (db) => {
     }
   });
 
-  // LISTAR PLANTAS DEL USUARIO 
-  // La app la usa para bajar lo que haya en el servidor
+  // LISTAR PLANTAS DEL USUARIO
+  // La app la usa para bajar lo que haya en el servidor, otro celular, reinstalación
   router.get('/', async (req, res) => {
     try {
       const [plantas] = await db.query(
@@ -122,7 +133,7 @@ module.exports = (db) => {
     }
   });
 
-  // EDITAR PLANTA 
+  // EDITAR PLANTA
   router.put('/:uuid', recibirFoto, async (req, res) => {
     const { id_usuario, nombre, especie, fecha_adquisicion, descripcion } = req.body;
     const fotoNueva = req.file ? req.file.filename : null;
@@ -139,7 +150,8 @@ module.exports = (db) => {
         [req.params.uuid, id_usuario]
       );
 
-      // Con id_usuario en el WHERE, solo el dueño puede modificarla y si no llega foto nueva se quda la que ya tenía
+      // Con id usuario en el WHERE, solo el dueño puede modificarla
+      // COALESCE, si no llega foto nueva, se conserva la que ya tenía
       const [resultado] = await db.query(
         `UPDATE plantas
          SET nombre = ?, especie = ?, descripcion = ?, fecha_adquisicion = ?,

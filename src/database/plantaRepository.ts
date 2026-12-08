@@ -3,7 +3,7 @@ import { CambiosPlanta, NuevaPlanta, Planta, PlantaRemota } from '../models/plan
 import { ItemCola, Operacion } from '../models/sincronizacion';
 import { obtenerDb } from './database';
 
-// Fila tal como está guardada en SQLite
+// Fila tal como está guardada en SQLite, los booleanos son 0 o 1
 export interface FilaPlanta {
   uuid: string;
   id_usuario: number;
@@ -19,7 +19,7 @@ export interface FilaPlanta {
   pendiente: number;
 }
 
-// pendiente es si la planta tiene algo en la cola de sincronización
+// pendiente la planta tiene algo en la cola de sincronización
 const SELECT_PLANTA = `
   SELECT p.*,
          EXISTS(SELECT 1 FROM cola_sync c WHERE c.uuid_planta = p.uuid) AS pendiente
@@ -47,8 +47,32 @@ async function encolar(db: SQLiteDatabase, idUsuario: number, uuid: string, oper
   );
 }
 
-// CRUD LOCAL 
-// Cada cambio se guarda en la tabla plantas Y en la cola, en una sola transacción o se guardan las dos cosas, o ninguna
+// Cuando una planta desaparece del celular, sus cuidados y recordatorios también
+// y lo que tenían pendiente Debe llamarse dentro de una transacción
+async function borrarCuidadosDePlanta(db: SQLiteDatabase, uuidPlanta: string) {
+  await db.runAsync(
+    `DELETE FROM cola_recordatorios
+     WHERE uuid_recordatorio IN (SELECT uuid FROM recordatorios WHERE uuid_planta = ?)`,
+    [uuidPlanta]
+  );
+  await db.runAsync('DELETE FROM recordatorios WHERE uuid_planta = ?', [uuidPlanta]);
+  await db.runAsync(
+    `DELETE FROM cola_cuidados
+     WHERE uuid_cuidado IN (SELECT uuid FROM cuidados WHERE uuid_planta = ?)`,
+    [uuidPlanta]
+  );
+  await db.runAsync('DELETE FROM cuidados WHERE uuid_planta = ?', [uuidPlanta]);
+  await db.runAsync(
+    `DELETE FROM cola_observaciones
+     WHERE uuid_observacion IN (SELECT uuid FROM observaciones WHERE uuid_planta = ?)`,
+    [uuidPlanta]
+  );
+  await db.runAsync('DELETE FROM observaciones WHERE uuid_planta = ?', [uuidPlanta]);
+}
+
+// CRUD LOCAL
+// Cada cambio se guarda en la tabla plantas Y en la cola, en una sola transacción
+// o se guardan las dos cosas, o ninguna
 
 export async function listar(idUsuario: number): Promise<Planta[]> {
   const db = await obtenerDb();
@@ -68,7 +92,7 @@ export async function obtener(uuid: string, idUsuario: number): Promise<Planta |
   return fila ? aPlanta(fila) : null;
 }
 
-// Para la sincronización regresa la fila completa incluso si está marcada como eliminada
+// Para la sincronización, regresa la fila completa, incluso si está marcada como eliminada
 export async function obtenerFila(uuid: string): Promise<FilaPlanta | null> {
   const db = await obtenerDb();
   return db.getFirstAsync<FilaPlanta>(`${SELECT_PLANTA} WHERE p.uuid = ?`, [uuid]);
@@ -105,7 +129,7 @@ export async function actualizar(
 ): Promise<void> {
   const db = await obtenerDb();
   await db.withTransactionAsync(async () => {
-    // COALESCW si no hay foto nueva, se conserva la que ya tenía
+    // COALESCE, si no hay foto nueva, se conserva la que ya tenía
     await db.runAsync(
       `UPDATE plantas
        SET nombre = ?, especie = ?, descripcion = ?, fecha_adquisicion = ?,
@@ -138,12 +162,13 @@ export async function eliminar(uuid: string, idUsuario: number): Promise<void> {
 
     // Lo que estaba pendiente de esta planta ya no tiene sentido
     await db.runAsync('DELETE FROM cola_sync WHERE uuid_planta = ?', [uuid]);
+    await borrarCuidadosDePlanta(db, uuid);
 
     if (fila.en_servidor === 0) {
-      // Nunca llegó al servidor entonces basta con borrarla del celular
+      // Nunca llegó al servidor, basta con borrarla del celular
       await db.runAsync('DELETE FROM plantas WHERE uuid = ?', [uuid]);
     } else {
-      // Ya existe en el servidor entoncesse oculta y se avisa en la próxima sincronización
+      // Ya existe en el servidor, se oculta y se avisa en la próxima sincronización
       await db.runAsync('UPDATE plantas SET activa = 0 WHERE uuid = ?', [uuid]);
       await encolar(db, idUsuario, uuid, 'ELIMINAR');
     }
@@ -154,11 +179,12 @@ export async function borrarDefinitivamente(uuid: string): Promise<void> {
   const db = await obtenerDb();
   await db.withTransactionAsync(async () => {
     await db.runAsync('DELETE FROM cola_sync WHERE uuid_planta = ?', [uuid]);
+    await borrarCuidadosDePlanta(db, uuid);
     await db.runAsync('DELETE FROM plantas WHERE uuid = ?', [uuid]);
   });
 }
 
-//  COLA DE SINCRONIZACIÓN
+// COLA DE SINCRONIZACIÓN
 
 export async function obtenerCola(idUsuario: number): Promise<ItemCola[]> {
   const db = await obtenerDb();
@@ -199,7 +225,7 @@ export async function marcarSincronizada(
 ): Promise<void> {
   const db = await obtenerDb();
   // La foto deja de estar pendiente solo si es la misma que se acaba de enviar
-  // Si el usuario cambió la foto mientras se subía se queda pendiente
+  // Si el usuario cambió la foto mientras se subía, sigue pendiente
   await db.runAsync(
     `UPDATE plantas
      SET en_servidor = 1,
@@ -221,7 +247,7 @@ export async function guardarDesdeServidor(idUsuario: number, remotas: PlantaRem
     const pendientes = new Set(enCola.map((f) => f.uuid_planta));
 
     for (const r of remotas) {
-      // Si la planta tiene cambios hechos en el celular esos ganan
+      // Si la planta tiene cambios hechos en el celular, esos ganan
       if (pendientes.has(r.uuid)) continue;
 
       await db.runAsync(
@@ -243,7 +269,8 @@ export async function guardarDesdeServidor(idUsuario: number, remotas: PlantaRem
       );
     }
 
-    // Si una planta ya estaba en el servidor y ya no aparece en la lista se elimino desde otro dispositivo
+    // Si una planta ya estaba en el servidor y ya no aparece en la lista
+    // la eliminaron desde otro dispositivo
     const uuidsRemotos = new Set(remotas.map((r) => r.uuid));
     const locales = await db.getAllAsync<{ uuid: string }>(
       'SELECT uuid FROM plantas WHERE id_usuario = ? AND en_servidor = 1',
@@ -251,6 +278,7 @@ export async function guardarDesdeServidor(idUsuario: number, remotas: PlantaRem
     );
     for (const local of locales) {
       if (!uuidsRemotos.has(local.uuid) && !pendientes.has(local.uuid)) {
+        await borrarCuidadosDePlanta(db, local.uuid);
         await db.runAsync('DELETE FROM plantas WHERE uuid = ?', [local.uuid]);
       }
     }
