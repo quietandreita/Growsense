@@ -1,56 +1,37 @@
-# Welcome to your Expo app 👋
+# GrowSense
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+## Qué necesitas
 
-## Get started
+- Docker Desktop abierto
+- Node.js
+- La app Expo Go en el celular
+- Celular y computadora en la misma red
 
-1. Install dependencies
+## Pasos
 
-   ```bash
-   npm install
-   ```
+1. Copia .env.example y renómbralo .env y cambia las dos claves por las tuyas
 
-2. Start the app
+2. En la carpeta server, ejecuta npm install
 
-   ```bash
-   npx expo start
-   ```
+3. En la carpeta principal, ejecuta: docker compose up -d --build
 
-In the output, you'll find options to open the app in a
+4. Abre en el navegador: http://localhost:3001/health
+   Si aparece {"ok":true,"db":"mysql"} el servidor funciona
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+5. Escribe ipconfig y copia tu direccion IPV4
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+6. En el .env, cambia la última línea: EXPO_PUBLIC_API_URL=http://PEGA_LA_IP_AQUI:3001
 
-## Get a fresh project
+7. Ejecuta: npm install y luego npx expo start -c
 
-When you're ready, run:
+8. Escanea el QR
 
-```bash
-npm run reset-project
-```
+## Para apagar
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+docker compose stop ,en la carpeta del proyecto
 
-### Other setup steps
+## Si no conecta
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- Revisa que Docker esté abierto
+- Revisa que la IP del .env sea la de tu pc
+- Reinicia la app con: npx expo start -c
