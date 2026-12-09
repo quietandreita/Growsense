@@ -1,7 +1,8 @@
 // Si usas el celular físico, pon la IP de tu computadora, ej 192 168 1 10
 // Si usas emulador de Android, 10 0 2 2
-export const API_URL = 'http://192.168.1.77:3000'; // CAMBIA ESTA IP POR LA TUYA
 
+// export const API_URL = 'http://192.168.1.77:3000'; // IP
+export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://192.168.1.77:3000';
 // Crea un error con datos extra
 // esErrorDeRed, true cuando no se pudo llegar al servidor, sin internet, servidor apagado
 // estado, el código HTTP que respondió el servidor, 404, 400, 500
@@ -48,7 +49,7 @@ export async function peticion(
         esErrorDeRed: true,
       });
     }
-    throw crearError('No se pudo conectar con el servidor.', { esErrorDeRed: true });
+      throw crearError('No se pudo conectar con el servidor.', { esErrorDeRed: true });
   } finally {
     clearTimeout(temporizador);
   }

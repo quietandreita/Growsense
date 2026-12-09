@@ -4,17 +4,47 @@ const bcrypt = require('bcryptjs');
 const mysql = require('mysql2/promise');
 
 const app = express();
+
+// Muestra cada petición que llega, útil para depurar
+app.use((req, res, next) => {
+  console.log(req.method, req.url);
+  next();
+});
+
 app.use(cors());
 app.use(express.json());
 
-// Conexión a MySQL
-const db = mysql.createPool({
-  host: 'localhost',
-  user: 'root',
-  password: 'Itesz.123',
-  database: 'GrowSense',
+// Muestra cada petición que llega para depurar
+app.use((req, res, next) => {
+  console.log(req.method, req.url);
+  next();
 });
 
+// Conexión a MySQL
+// const db = mysql.createPool({
+//   host: 'localhost',
+//   user: 'root',
+//   password: 'Itesz.123',
+//   database: 'GrowSense',
+// });
+
+// Conexión a MySQL. Con Docker los datos llegan por variables de entorno
+const db = mysql.createPool({
+  host: process.env.DB_HOST || 'localhost',
+  user: process.env.DB_USER || 'root',
+  password: process.env.DB_PASSWORD || 'Itesz.123',
+  database: process.env.DB_NAME || 'GrowSense',
+});
+
+// Para comprobar que el servidor y la base responden
+app.get('/health', async (req, res) => {
+  try {
+    await db.query('SELECT 1');
+    res.json({ ok: true, db: 'mysql' });
+  } catch (error) {
+    res.status(500).json({ ok: false, db: 'mysql' });
+  }
+});
 
 // Rutas de plantas, y dentro de ellas cuidados y recordatorios
 const rutasPlantas = require('./plantas');
@@ -111,4 +141,7 @@ app.post('/recuperar', async (req, res) => {
   }
 });
 
-app.listen(3000, () => console.log('Servidor listo en http://localhost:3000'));
+// app.listen(3000, () => console.log('Servidor listo en http://localhost:3000'));
+
+const PUERTO = Number(process.env.PORT || 3000);
+app.listen(PUERTO, '0.0.0.0', () => console.log(`Servidor listo en http://localhost:${PUERTO}`));
