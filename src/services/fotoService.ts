@@ -15,8 +15,7 @@ export async function seleccionarFoto(): Promise<string | null> {
   return resultado.assets[0].uri;
 }
 
-// Abre la cámara para tomar la foto en ese momento
-// Regresa la ubicación de la foto, o null si cancelan
+// Abre la cámara para tomar la foto en ese momento, regresa la ubicación de la foto, o null si cancelan
 export async function tomarFoto(): Promise<string | null> {
   const permiso = await ImagePicker.requestCameraPermissionsAsync();
   if (!permiso.granted) {
@@ -34,9 +33,7 @@ export async function tomarFoto(): Promise<string | null> {
   return resultado.assets[0].uri;
 }
 
-// La foto elegida está en una carpeta temporal Aquí se copia a la carpeta permanente de la app
-// para que siga existiendo aunque no haya internet Regresa SOLO el nombre del archivo
-// la ruta completa puede cambiar entre actualizaciones de la app
+// La foto se guarda en el celular con un nombre único, regresa el nombre del archivo
 export async function guardarFotoLocal(ubicacionTemporal: string, uuid: string): Promise<string> {
   const origen = new File(ubicacionTemporal);
   const extension = origen.extension || '.jpg';
@@ -65,8 +62,7 @@ export function urlFoto(nombre: string | null): string | null {
   return nombre ? `${API_URL}/plantas/fotos/${nombre}` : null;
 }
 
-// Elige qué foto mostrar, primero la del celular, funciona sin internet
-// y si no existe, la del servidor
+// Elige qué foto mostrar, primero la del celular, funciona sin internet y si no existe, la del servidor
 export function fotoParaMostrar(planta: { foto_local: string | null; foto_remota: string | null }): string | null {
   if (planta.foto_local) {
     const archivo = new File(Paths.document, planta.foto_local);

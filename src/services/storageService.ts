@@ -6,8 +6,7 @@ export enum StorageKeys {
   NOTIFICACIONES = 'notificaciones_activas',
 }
 
-// AsyncStorage guarda solo texto Este servicio convierte los objetos a JSON y de regreso
-// y usa tipos genéricos de TypeScript para saber qué tipo de dato se guarda
+// AsyncStorage guarda solo texto Este servicio convierte los objetos a JSON y de regreso y usa tipos genéricos de TypeScript para saber qué tipo de dato se guarda
 class StorageService {
   async setItem<T>(clave: StorageKeys, valor: T): Promise<void> {
     try {

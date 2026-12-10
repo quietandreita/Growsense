@@ -4,14 +4,11 @@ import * as repo from '../database/recordatorioRepository';
 import { etiquetaTipo } from '../models/cuidados';
 import { obtenerSesion } from './authService';
 import storage, { StorageKeys } from './storageService';
+ 
+// Notificaciones locales, las programa el propio celular, no necesitan servidor
 
-// 
-// NOTIFICACIONES LOCALES, las programa el propio celular, no necesitan servidor
-// Cada vez que algo cambia, se CANCELAN todas las notificaciones programadas y se vuelven a programar solo las de los recordatorios ACTIVOS
-// Así un recordatorio desactivado, o de una planta eliminada deja de avisar
-// 
 
-const HORA_DEL_AVISO = 18; 
+const HORA_DEL_AVISO = 10; 
 const CANAL = 'recordatorios';
 
 // Android necesita un canal para mostrar notificaciones
@@ -45,7 +42,6 @@ async function hayPermiso(pedirlo: boolean): Promise<boolean> {
 }
 
 // pedirPermiso true solo cuando el usuario acaba de programar o cambiar un recordatorio
-// Nunca lanza errores, si algo falla con las notificaciones, la app sigue funcionando
 export async function reprogramarNotificaciones(pedirPermiso = false): Promise<void> {
   try {
     const usuario = await obtenerSesion();
@@ -65,7 +61,7 @@ export async function reprogramarNotificaciones(pedirPermiso = false): Promise<v
     for (const r of recordatorios) {
       const [anio, mes, dia] = r.proxima_fecha.split('-').map(Number);
       //const momento = new Date(anio, mes - 1, dia, HORA_DEL_AVISO, 0, 0);
-      const momento = new Date(Date.now() + 3000);
+      const momento = new Date(Date.now() + 30000);
 
       // Solo se programan avisos futuros, los vencidos se ven en la pantalla de recordatorios
       if (momento.getTime() <= ahora.getTime()) continue;

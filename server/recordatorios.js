@@ -1,13 +1,6 @@
 const express = require('express');
 
-//
-// Rutas de RECORDATORIOS, las usa la sincronización offline first de la app
-// Quedan disponibles bajo plantas recordatorios, porque el archivo plantas las conecta
-//
-// Un recordatorio dice, a esta planta le toca este cuidado cada N días
-// Solo puede haber UNO por planta y tipo de cuidado, así no se duplican
-// La app calcula la próxima fecha y la manda, el servidor solo la guarda
-//
+// Cada recordatorio se identifica con un uuid que crea el celular
 
 function revisarDatos({ frecuencia_dias, proxima_fecha }) {
   const frecuencia = Number(frecuencia_dias);
@@ -33,7 +26,7 @@ module.exports = (db) => {
   }
 
   // PROGRAMAR RECORDATORIO, y establecer su frecuencia
-  // Es idempotente, si la app reintenta el envío, no se duplica porque el uuid ya existe
+  // Es un idempotente, si la app reintenta el envío, no se duplica porque el uuid ya existe
   router.post('/', async (req, res) => {
     const { uuid, id_usuario, uuid_planta, id_tipo_cuidado, frecuencia_dias, activo, proxima_fecha, fecha_creacion } =
       req.body;

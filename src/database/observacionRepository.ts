@@ -2,7 +2,7 @@ import { NuevaObservacion, Observacion, ObservacionRemota } from '../models/obse
 import { ItemColaObservacion } from '../models/sincronizacion';
 import { obtenerDb } from './database';
 
-// Fila tal como está guardada en SQLite
+// esta tabla guarda las observaciones de cada planta, y la cola de sincronización de observaciones
 export interface FilaObservacion {
   uuid: string;
   uuid_planta: string;

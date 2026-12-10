@@ -7,9 +7,7 @@ import { obtenerSesion } from './authService';
 import { reprogramarNotificaciones } from './notificacionService';
 import { sincronizarEnSegundoPlano } from './syncService';
 
-// OFFLINE FIRST, igual que plantas y cuidados, todo se guarda y se lee en SQLite
-// Después de cada cambio, primero se GUARDA, luego se reprograman las notificaciones
-// así los avisos nuevos siempre usan lo ya guardado y se pide sincronizar
+// Offline First, igual que plantas y cuidados, todo se guarda y se lee en SQLite
 
 async function idUsuarioActual(): Promise<number> {
   const usuario = await obtenerSesion();
@@ -22,7 +20,7 @@ function despuesDeGuardar() {
   sincronizarEnSegundoPlano();
 }
 
-// 4 1 5 Mostrar próxima fecha, la lista ya trae la fecha calculada de cada recordatorio
+// 4.1.5 Mostrar próxima fecha, la lista ya trae la fecha calculada de cada recordatorio
 // Solo se leen recordatorios de plantas del usuario
 export async function listarRecordatorios(uuidPlanta: string): Promise<Recordatorio[]> {
   return repo.listarPorPlanta(uuidPlanta, await idUsuarioActual());
@@ -40,7 +38,7 @@ export async function obtenerRecordatorio(uuid: string): Promise<Recordatorio> {
   return recordatorio;
 }
 
-// 4 1 1 Establecer frecuencia 4 1 2 Programar recordatorio
+// 4.1.1 Establecer frecuencia 4.1.2 Programar recordatorio
 export async function programarRecordatorio(uuidPlanta: string, datos: DatosRecordatorio): Promise<void> {
   const id_usuario = await idUsuarioActual();
   const frecuencia = frecuenciaDeTexto(datos.frecuencia_dias);
@@ -66,7 +64,7 @@ export async function programarRecordatorio(uuidPlanta: string, datos: DatosReco
   despuesDeGuardar();
 }
 
-// 4 1 3 Modificar recordatorio, la frecuencia Solo recordatorios que existen
+// 4.1.3 Modificar recordatorio, la frecuencia Solo recordatorios que existen
 export async function modificarRecordatorio(uuid: string, frecuenciaTexto: string): Promise<void> {
   const id_usuario = await idUsuarioActual();
   const recordatorio = await obtenerRecordatorio(uuid); // si no existe, lanza el error
@@ -77,7 +75,7 @@ export async function modificarRecordatorio(uuid: string, frecuenciaTexto: strin
   despuesDeGuardar();
 }
 
-// 4 1 4 Activar o desactivar Se aplica de inmediato, las notificaciones se reprograman al instante
+// 4.1.4 Activar o desactivar Se aplica de inmediato, las notificaciones se reprograman al instante
 export async function cambiarEstado(uuid: string, activo: boolean): Promise<void> {
   const id_usuario = await idUsuarioActual();
   const recordatorio = await obtenerRecordatorio(uuid); // si no existe, lanza el error

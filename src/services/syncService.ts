@@ -15,18 +15,7 @@ import { esCuentaLocal, obtenerSesion } from './authService';
 import { archivoFotoLocal } from './fotoService';
 import { reprogramarNotificaciones } from './notificacionService';
 
-// 
-// SINCRONIZACIÓN, offline first
-// 
-// La app siempre guarda primero en SQLite y anota el cambio en la cola
-// Aquí se vacía esa cola cuando hay conexión
-// 1 SUBIR, se envía al servidor cada cambio pendiente, en orden
-// 2 BAJAR, se descarga lo que hay en el servidor y se mezcla con SQLite
-// Si se pierde la conexión a la mitad, lo que falta se queda en la cola
-// 
-// Se sincronizan tres cosas, en este orden, primero las PLANTAS y después sus
-// CUIDADOS y RECORDATORIOS, necesitan que su planta ya exista en el servidor
-// 
+// La sincronización es "Offline First", todo se guarda y se lee en SQLite, el celular es el que decide qué datos son los más recientes, no el servidor
 
 let enCurso: Promise<ResultadoSync> | null = null;
 let repetir = false;
@@ -40,8 +29,7 @@ export function alTerminarSincronizacion(oyente: () => void): () => void {
   };
 }
 
-// Pide una sincronización Si ya hay una en curso, pide repetirla al terminar
-// por si hubo cambios nuevos mientras tanto y regresa la misma
+// Pide una sincronización Si ya hay una en curso, pide repetirla al terminar por si hubo cambios nuevos mientras tanto y regresa la misma
 export function sincronizar(): Promise<ResultadoSync> {
   if (enCurso) {
     repetir = true;
@@ -87,8 +75,7 @@ async function correr(): Promise<ResultadoSync> {
   do {
     repetir = false;
     resultado = await ejecutarSincronizacion();
-  } while (repetir); // si alguien pidió sincronizar mientras corría, p ej volvió el internet, se vuelve a intentar
-  // Se libera justo aquí, sin esperas de por medio, para que ninguna petición se pierda entre el ciclo y la salida
+  } while (repetir); // si alguien pidió sincronizar mientras corría se vuelve a intentar
   enCurso = null;
   return resultado;
 }
@@ -111,8 +98,7 @@ async function vaciarCola<T extends { id: number; operacion: Operacion }>(
   for (let i = 0; i < cola.length; i++) {
     const item = cola[i];
 
-    // Si hay una edición más reciente del mismo elemento, esta ya no hace falta
-    // la más reciente enviará los datos actuales
+    // Si hay una edición más reciente del mismo elemento, esta ya no hace falta y la más reciente enviará los datos actuales
     const hayEdicionMasReciente =
       item.operacion === 'EDITAR' &&
       cola.slice(i + 1).some((o) => claveDe(o) === claveDe(item) && o.operacion === 'EDITAR');
@@ -125,8 +111,7 @@ async function vaciarCola<T extends { id: number; operacion: Operacion }>(
       await enviar(item);
       await quitar(item.id);
     } catch (error) {
-      if (esErrorDeRed(error)) return false; // sin conexión, nos detenemos
-      // El servidor rechazó este cambio, se queda en la cola y se sigue con los demás
+      if (esErrorDeRed(error)) return false; // sin conexión, se detiene la sincronización, lo que falte se queda en la cola
       await registrarFallo(item.id, mensajeDe(error));
     }
   }
@@ -187,7 +172,7 @@ async function ejecutarSincronizacion(): Promise<ResultadoSync> {
     );
     if (!observacionesSubidas) return SIN_CONEXION;
 
-    // 2 BAJAR lo que hay en el servidor
+    // 2 Para bajar lo que hay en el servidor
     const remotas: PlantaRemota[] = await peticion(`/plantas?id_usuario=${idUsuario}`, 'GET');
     await repo.guardarDesdeServidor(idUsuario, remotas);
 
@@ -233,7 +218,7 @@ async function enviarItem(item: ItemCola, idUsuario: number): Promise<void> {
     return;
   }
 
-  // CREAR o EDITAR, se envían los datos ACTUALES de la planta
+  // Crear o editar se envían los datos actuales de la planta
   const esNueva = item.operacion === 'CREAR';
   const { formulario, fotoEnviada } = prepararEnvio(planta, idUsuario);
 
@@ -246,7 +231,6 @@ async function enviarItem(item: ItemCola, idUsuario: number): Promise<void> {
     await repo.marcarSincronizada(planta.uuid, respuesta.foto ?? null, fotoEnviada);
   } catch (error) {
     // Editar una planta que ya no existe en el servidor, se ignora
-    // la bajada de datos la quitará del celular
     if (!esNueva && estadoHttp(error) === 404) return;
     throw error;
   }
@@ -342,7 +326,6 @@ async function enviarRecordatorio(item: ItemColaRecordatorio, idUsuario: number)
     await recordatorioRepo.marcarSincronizado(recordatorio.uuid);
   } catch (error) {
     // Modificar un recordatorio que ya no existe en el servidor, se ignora
-    // la bajada de datos lo quitará del celular
     if (!esNuevo && estadoHttp(error) === 404) return;
     throw error;
   }

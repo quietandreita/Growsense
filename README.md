@@ -1,6 +1,6 @@
 # GrowSense
 
-## Qué necesitas
+## Se necesita
 
 - Docker Desktop abierto
 - Node.js
@@ -30,15 +30,5 @@
 
 docker compose stop ,en la carpeta del proyecto
 
-## Si no conecta
-
-- Revisa que Docker esté abierto
-- Revisa que la IP del .env sea la de tu pc
-- Reinicia la app con: npx expo start -c
-
 ## Para iniciar docker si no se hizo ningun cambio y no es la primera vez
 docker compose up -d
-
-http://localhost:3001/plantas/fotos/NOMBRE-DEL-ARCHIVO
-
-docker compose exec db mysql -u growsense -p GrowSense -e "SELECT nombre, foto FROM plantas;"

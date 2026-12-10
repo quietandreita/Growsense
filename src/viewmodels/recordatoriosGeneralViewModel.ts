@@ -12,15 +12,15 @@ export interface ItemRecordatorioGeneral {
   uuid: string;
   planta: string;
   tipo: string;
-  detalle: string; // por ejemplo Riego, Cada 5 días
+  detalle: string; 
   proxima: string;
   activo: boolean;
 }
 
 // el cuidado que sigue, se muestra en la tarjeta grande de arriba
 export interface ProximoCuidado {
-  titulo: string; // por ejemplo Monstera, Riego
-  detalle: string; // por ejemplo Hoy, 11 de septiembre, Cada 5 días
+  titulo: string; 
+  detalle: string; 
 }
 
 // ViewModel de la pestaña Recordatorios, junta los recordatorios de todas las plantas

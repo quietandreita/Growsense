@@ -19,7 +19,7 @@ const almacenamiento = multer.diskStorage({
 const subir = multer({
   storage: almacenamiento,
   limits: { fileSize: 5 * 1024 * 1024 }, // máximo 5 MB
-  // Solo imágenes, se revisa el tipo, o la extensión si el tipo llega vacío
+  // Solo se aceptan imágenes, por tipo MIME o extensión
   fileFilter: (req, archivo, cb) => {
     const esImagen =
       archivo.mimetype.startsWith('image/') ||
@@ -46,31 +46,26 @@ function borrarFoto(nombreArchivo) {
   }
 }
 
-// Columnas que se regresan a la app
-// La fecha se formatea aquí para evitar problemas de zona horaria
+// Columnas que se devuelven al consultar las plantas, para no repetirlas en cada query
 const COLUMNAS = `uuid, id_usuario, nombre, especie, descripcion, foto,
   DATE_FORMAT(fecha_adquisicion, '%Y-%m-%d') AS fecha_adquisicion`;
 
-// 
-// Estas rutas las usa la SINCRONIZACIÓN de la app, offline first
-// La planta se identifica con su uuid, un identificador que crea el
-// celular, así puede registrarse sin conexión y subirse después
-// 
+
+// Estas rutas las usa la sincronización de la app para el offline first
+// La planta se identifica con su uuid, un identificador que crea el celular, así puede registrarse sin conexión y subirse después
 module.exports = (db) => {
   const router = express.Router();
 
   // Las fotos se pueden ver en, plantas fotos NOMBRE ARCHIVO
   router.use('/fotos', express.static(CARPETA_FOTOS));
 
-  // Las rutas de cuidados viven en el archivo cuidados y quedan en plantas cuidados
-  // Se conectan aquí para no tener que modificar el archivo index
+  // Las rutas de cuidados viven en el archivo cuidados para no hacer este archivo demasiado grande, y porque los cuidados son un concepto aparte de la planta
   router.use('/cuidados', require('./cuidados')(db));
   router.use('/recordatorios', require('./recordatorios')(db));
   router.use('/observaciones', require('./observaciones')(db));
 
   // CREAR PLANTA
-  // Es idempotente, si la app reintenta por ejemplo, se cayó la red justo
-  // después de guardar, la planta no se duplica porque el uuid ya existe
+  // Es idempotente, si la app reintenta por ejemplo, se cayó la red justo y después de guardar, la planta no se duplica porque el uuid ya existe
   router.post('/', recibirFoto, async (req, res) => {
     const { uuid, id_usuario, nombre, especie, fecha_adquisicion, descripcion } = req.body;
     const fotoNueva = req.file ? req.file.filename : null;

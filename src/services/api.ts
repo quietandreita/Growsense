@@ -1,6 +1,3 @@
-// Si usas el celular físico, pon la IP de tu computadora, ej 192 168 1 10
-// Si usas emulador de Android, 10 0 2 2
-
 // export const API_URL = 'http://192.168.1.77:3000'; // IP
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://10.186.47.143:3000';
 // Crea un error con datos extra
@@ -19,9 +16,7 @@ export function estadoHttp(error: unknown): number | undefined {
   return (error as { estado?: number })?.estado;
 }
 
-// Función general para hablar con el servidor
-// datos puede ser un objeto normal, se envía como JSON
-// o un FormData, se usa cuando se envía una foto
+// Función que hace la petición al servidor, regresa el JSON de la respuesta
 export async function peticion(
   ruta: string,
   metodo: 'GET' | 'POST' | 'PUT' | 'DELETE',
@@ -29,8 +24,7 @@ export async function peticion(
 ) {
   const esFormulario = datos instanceof FormData;
 
-  // Si el servidor no responde, cancelamos la petición
-  // Subir una foto tarda más, por eso tiene más tiempo, 30 s contra 10 s
+  // Si el servidor no responde en 10 segundos, se aborta la petición, si es un formulario se da 30 segundos
   const controlador = new AbortController();
   const temporizador = setTimeout(() => controlador.abort(), esFormulario ? 30000 : 10000);
 

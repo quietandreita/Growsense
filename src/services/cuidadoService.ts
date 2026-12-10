@@ -7,11 +7,7 @@ import { obtenerSesion } from './authService';
 import { reprogramarNotificaciones } from './notificacionService';
 import { sincronizarEnSegundoPlano } from './syncService';
 
-// OFFLINE FIRST, igual que las plantas, todo se guarda y se lee en SQLite, el celular
-// Después de cada cambio se pide una sincronización en segundo plano
-
-// Un cuidado nuevo, editado o eliminado cambia la próxima fecha de los recordatorios
-// por eso también se reprograman las notificaciones
+// Para registrar un cuidado, primero se valida que la planta exista y que el tipo de cuidado sea válido,
 function despuesDeGuardar() {
   reprogramarNotificaciones();
   sincronizarEnSegundoPlano();
@@ -23,8 +19,7 @@ async function idUsuarioActual(): Promise<number> {
   return usuario.id_usuario;
 }
 
-// Convierte el texto del formulario en datos para guardar, pasa a null
-// El tipo ya viene validado por el ViewModel, por eso aquí se exige que exista
+// Pasa de DatosCuidado a CambiosCuidado, para guardar en SQLite, quita espacios y convierte la descripción vacía a null
 function aCambios(datos: DatosCuidado): CambiosCuidado {
   if (datos.id_tipo_cuidado === null) throw new Error('Elige un tipo de cuidado válido');
   return {
@@ -39,7 +34,7 @@ export async function listarTipos(): Promise<TipoCuidado[]> {
   return repo.listarTipos();
 }
 
-// 3 1 1 Registrar cuidado
+// 3.1.1 Registrar cuidado
 export async function registrarCuidado(uuidPlanta: string, datos: DatosCuidado): Promise<void> {
   const id_usuario = await idUsuarioActual();
 
@@ -56,7 +51,7 @@ export async function registrarCuidado(uuidPlanta: string, datos: DatosCuidado):
   despuesDeGuardar();
 }
 
-// 3 1 2 Consultar historial de una planta, lee de SQLite, ordenado por fecha
+// 3.1.2 Consultar historial de una planta, lee de SQLite, ordenado por fecha
 export async function listarCuidados(uuidPlanta: string): Promise<Cuidado[]> {
   return repo.listarPorPlanta(uuidPlanta, await idUsuarioActual());
 }
@@ -68,7 +63,7 @@ export async function obtenerCuidado(uuid: string): Promise<Cuidado> {
   return cuidado;
 }
 
-// 3 1 3 Editar cuidado, solo registros que existen
+// 3.1.3 Editar cuidado, solo registros que existen
 export async function editarCuidado(uuid: string, datos: DatosCuidado): Promise<void> {
   const id_usuario = await idUsuarioActual();
   await obtenerCuidado(uuid); // si no existe, lanza el error
@@ -77,7 +72,7 @@ export async function editarCuidado(uuid: string, datos: DatosCuidado): Promise<
   despuesDeGuardar();
 }
 
-// 3 1 4 Eliminar cuidado, solo el propietario, se busca entre los registros del usuario
+// 3.1.4 Eliminar cuidado, solo el propietario, se busca entre los registros del usuario
 export async function eliminarCuidado(uuid: string): Promise<void> {
   const id_usuario = await idUsuarioActual();
   await obtenerCuidado(uuid); // si no existe o no es suyo, lanza el error
@@ -91,7 +86,7 @@ export async function registrarCuidadoDeHoy(uuidPlanta: string, idTipo: number):
   await registrarCuidado(uuidPlanta, { id_tipo_cuidado: idTipo, fecha_cuidado: fechaDeHoy(), descripcion: '' });
 }
 
-// Busca el identificador del tipo RIEGO, regresa null si no existe
+// Busca el identificador del tipo riego, regresa null si no existe
 export async function idTipoRiego(): Promise<number | null> {
   const tipos = await repo.listarTipos();
   return tipos.find((t) => t.nombre === 'RIEGO')?.id ?? null;

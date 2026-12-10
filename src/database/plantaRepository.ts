@@ -3,7 +3,7 @@ import { CambiosPlanta, NuevaPlanta, Planta, PlantaRemota } from '../models/plan
 import { ItemCola, Operacion } from '../models/sincronizacion';
 import { obtenerDb } from './database';
 
-// Fila tal como está guardada en SQLite, los booleanos son 0 o 1
+// este archivo maneja la tabla plantas y la cola de sincronización de plantas
 export interface FilaPlanta {
   uuid: string;
   id_usuario: number;
@@ -47,8 +47,7 @@ async function encolar(db: SQLiteDatabase, idUsuario: number, uuid: string, oper
   );
 }
 
-// Cuando una planta desaparece del celular, sus cuidados y recordatorios también
-// y lo que tenían pendiente Debe llamarse dentro de una transacción
+// Cuando una planta desaparece del celular, sus cuidados y recordatorios también y lo que tenían pendiente Debe llamarse dentro de una transacción
 async function borrarCuidadosDePlanta(db: SQLiteDatabase, uuidPlanta: string) {
   await db.runAsync(
     `DELETE FROM cola_recordatorios
@@ -71,8 +70,7 @@ async function borrarCuidadosDePlanta(db: SQLiteDatabase, uuidPlanta: string) {
 }
 
 // CRUD LOCAL
-// Cada cambio se guarda en la tabla plantas Y en la cola, en una sola transacción
-// o se guardan las dos cosas, o ninguna
+// Cada cambio se guarda en la tabla plantas Y en la cola, en una sola transacción o se guardan las dos cosas, o ninguna
 
 export async function listar(idUsuario: number): Promise<Planta[]> {
   const db = await obtenerDb();
@@ -224,8 +222,7 @@ export async function marcarSincronizada(
   fotoEnviada: string | null
 ): Promise<void> {
   const db = await obtenerDb();
-  // La foto deja de estar pendiente solo si es la misma que se acaba de enviar
-  // Si el usuario cambió la foto mientras se subía, sigue pendiente
+  // La foto deja de estar pendiente solo si es la misma que se acaba de enviar, si el usuario cambió la foto mientras se subía, sigue pendiente
   await db.runAsync(
     `UPDATE plantas
      SET en_servidor = 1,
@@ -247,7 +244,7 @@ export async function guardarDesdeServidor(idUsuario: number, remotas: PlantaRem
     const pendientes = new Set(enCola.map((f) => f.uuid_planta));
 
     for (const r of remotas) {
-      // Si la planta tiene cambios hechos en el celular, esos ganan
+      // Si la planta tiene cambios hechos en el celular, esos son los que ganan, no se toca
       if (pendientes.has(r.uuid)) continue;
 
       await db.runAsync(
@@ -269,8 +266,7 @@ export async function guardarDesdeServidor(idUsuario: number, remotas: PlantaRem
       );
     }
 
-    // Si una planta ya estaba en el servidor y ya no aparece en la lista
-    // la eliminaron desde otro dispositivo
+    // Si una planta ya estaba en el servidor y ya no aparece en la lista la eliminaron desde otro dispositivo
     const uuidsRemotos = new Set(remotas.map((r) => r.uuid));
     const locales = await db.getAllAsync<{ uuid: string }>(
       'SELECT uuid FROM plantas WHERE id_usuario = ? AND en_servidor = 1',

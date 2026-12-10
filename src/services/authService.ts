@@ -4,9 +4,7 @@ import { DatosEdicion, DatosRegistro, Usuario } from '../models/usuarios';
 import { esErrorDeRed, peticion } from './api';
 import StorageService, { StorageKeys } from './storageService';
 
-// CUENTAS LOCALES, cuando no hay conexión con el servidor, la cuenta se crea y se valida
-// en el propio celular Esa cuenta vive solo en este celular, no se sincroniza
-// Su id es negativo, así se distingue de las cuentas del servidor
+// para cuentas locales, el id es negativo, para que nunca se confunda con un id de usuario del servidor
 
 const ROL_USUARIO = 2; // igual que en el servidor, 1 ADMIN, 2 USUARIO
 
@@ -33,14 +31,14 @@ function aUsuario(fila: localRepo.FilaUsuarioLocal): Usuario {
   };
 }
 
-// 1 1 1 Registrar usuario
+// 1.1.1 Registrar usuario
 // Regresa true si la cuenta se creó solo en este celular, porque no había conexión
 export async function registrarUsuario(datos: DatosRegistro): Promise<boolean> {
   try {
     await peticion('/registro', 'POST', datos);
     return false;
   } catch (error) {
-    if (!esErrorDeRed(error)) throw error; // el servidor respondió, por ejemplo correo repetido
+    if (!esErrorDeRed(error)) throw error; // el servidor respondió
 
     const correo = limpiarCorreo(datos.correo);
     if (await localRepo.buscarPorCorreo(correo)) {
@@ -56,7 +54,7 @@ export async function registrarUsuario(datos: DatosRegistro): Promise<boolean> {
   }
 }
 
-// 1 1 2 Iniciar sesión, guarda al usuario en el celular
+// 1.1.2 Iniciar sesión, guarda al usuario en el celular
 // Primero se intenta con el servidor, si no se puede, se busca una cuenta local
 export async function iniciarSesion(correo: string, contrasena: string): Promise<Usuario> {
   try {
@@ -77,7 +75,7 @@ export async function iniciarSesion(correo: string, contrasena: string): Promise
   }
 }
 
-// 1 1 3 Editar información
+// 1.1.3 Editar información
 export async function editarUsuario(id: number, datos: DatosEdicion) {
   if (id < 0) {
     // cuenta local, solo se cambia en el celular
@@ -97,12 +95,12 @@ export async function editarUsuario(id: number, datos: DatosEdicion) {
   }
 }
 
-// 1 1 4 Cerrar sesión
+// 1.1.4 Cerrar sesión
 export async function cerrarSesion() {
   await StorageService.removeItem(StorageKeys.SESION);
 }
 
-// 1 1 5 Recuperar contraseña
+// 1.1.5 Recuperar contraseña
 export async function recuperarContrasena(correo: string, nuevaContrasena: string) {
   try {
     await peticion('/recuperar', 'POST', { correo, nuevaContrasena });
@@ -115,8 +113,7 @@ export async function recuperarContrasena(correo: string, nuevaContrasena: strin
   }
 }
 
-// Regresa el usuario guardado, o null si no hay sesión
-// Funciona sin internet, la sesión vive en el celular
+// Regresa el usuario que inició sesión, o null si no hay sesión
 export async function obtenerSesion(): Promise<Usuario | null> {
   return StorageService.getItem<Usuario>(StorageKeys.SESION);
 }

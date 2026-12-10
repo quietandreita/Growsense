@@ -6,7 +6,7 @@ import { Observacion } from '../models/observaciones';
 import { obtenerSesion } from './authService';
 import { sincronizarEnSegundoPlano } from './syncService';
 
-// OFFLINE FIRST, igual que plantas y cuidados, todo se guarda y se lee en SQLite
+// Offline First, igual que plantas y cuidados, todo se guarda y se lee en SQLite
 // Después de guardar se pide una sincronización en segundo plano
 
 async function idUsuarioActual(): Promise<number> {
@@ -15,7 +15,7 @@ async function idUsuarioActual(): Promise<number> {
   return usuario.id_usuario;
 }
 
-// 5 1 1 Registrar observación
+// 5.1.1 Registrar observación
 export async function registrarObservacion(uuidPlanta: string, contenido: string): Promise<void> {
   const id_usuario = await idUsuarioActual();
 
@@ -33,7 +33,7 @@ export async function registrarObservacion(uuidPlanta: string, contenido: string
   sincronizarEnSegundoPlano();
 }
 
-// 5 1 2 Consultar observaciones, solo de esa planta y de ese usuario, lee de SQLite
+// 5.1.2 Consultar observaciones, solo de esa planta y de ese usuario, lee de SQLite
 export async function listarObservaciones(uuidPlanta: string): Promise<Observacion[]> {
   return repo.listarPorPlanta(uuidPlanta, await idUsuarioActual());
 }

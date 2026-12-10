@@ -6,9 +6,7 @@ import { borrarFotoLocal, guardarFotoLocal } from './fotoService';
 import { reprogramarNotificaciones } from './notificacionService';
 import { sincronizarEnSegundoPlano } from './syncService';
 
-// OFFLINE FIRST, todo se guarda y se lee en SQLite, el celular, así funciona sin internet
-// Después de cada cambio se pide una sincronización en segundo plano
-// si hay conexión se envía al servidor, si no, queda en la cola esperando
+// Offline First, todo se guarda y se lee en SQLite, el celular es el que decide qué datos son los más recientes, no el servidor
 
 async function idUsuarioActual(): Promise<number> {
   const usuario = await obtenerSesion();
@@ -26,7 +24,7 @@ function aCambios(datos: DatosPlanta): CambiosPlanta {
   };
 }
 
-// 2 1 1 Registrar planta
+// 2.1.1 Registrar planta
 export async function registrarPlanta(datos: DatosPlanta): Promise<string> {
   const id_usuario = await idUsuarioActual();
   const uuid = Crypto.randomUUID(); // la planta nace con su identificador, sin esperar al servidor
@@ -37,19 +35,19 @@ export async function registrarPlanta(datos: DatosPlanta): Promise<string> {
   return uuid; // se regresa para poder programar su primer recordatorio
 }
 
-// 2 1 2 Consultar plantas, lee de SQLite
+// 2.1.2 Consultar plantas, lee de SQLite
 export async function listarPlantas(): Promise<Planta[]> {
   return repo.listar(await idUsuarioActual());
 }
 
-// 2 1 2 Consultar el detalle de una planta, lee de SQLite
+// 2.1.2 Consultar el detalle de una planta, lee de SQLite
 export async function obtenerPlanta(uuid: string): Promise<Planta> {
   const planta = await repo.obtener(uuid, await idUsuarioActual());
   if (!planta) throw new Error('Planta no encontrada');
   return planta;
 }
 
-// 2 1 3 Editar planta
+// 2.1.3 Editar planta
 export async function editarPlanta(uuid: string, datos: DatosPlanta): Promise<void> {
   const id_usuario = await idUsuarioActual();
   const actual = await obtenerPlanta(uuid);
@@ -60,7 +58,7 @@ export async function editarPlanta(uuid: string, datos: DatosPlanta): Promise<vo
   sincronizarEnSegundoPlano();
 }
 
-// 2 1 4 Eliminar planta
+// 2.1.4 Eliminar planta
 export async function eliminarPlanta(uuid: string): Promise<void> {
   const id_usuario = await idUsuarioActual();
   const actual = await obtenerPlanta(uuid);

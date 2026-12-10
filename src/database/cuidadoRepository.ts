@@ -3,7 +3,7 @@ import { CambiosCuidado, Cuidado, CuidadoRemoto, NuevoCuidado, TipoCuidado } fro
 import { ItemColaCuidado, Operacion } from '../models/sincronizacion';
 import { obtenerDb } from './database';
 
-// Fila tal como está guardada en SQLite, los booleanos son 0 o 1
+// Este archivo maneja la tabla cuidados y la cola de sincronización de cuidados
 export interface FilaCuidado {
   uuid: string;
   uuid_planta: string;

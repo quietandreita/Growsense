@@ -12,8 +12,8 @@ export interface Cuidado {
   uuid_planta: string; // planta a la que pertenece
   id_usuario: number;
   id_tipo_cuidado: number;
-  tipo: string; // nombre del tipo, por ejemplo RIEGO
-  fecha_cuidado: string; // formato AAAA MM DD
+  tipo: string;
+  fecha_cuidado: string;
   descripcion: string | null;
   pendiente: boolean; // true tiene cambios que aún no se sincronizan
 }
@@ -29,7 +29,7 @@ export interface CuidadoRemoto {
 
 // Datos que el usuario escribe en el formulario
 export interface DatosCuidado {
-  id_tipo_cuidado: number | null; // null todavía no elige un tipo
+  id_tipo_cuidado: number | null; 
   fecha_cuidado: string;
   descripcion: string;
 }

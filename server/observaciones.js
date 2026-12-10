@@ -1,14 +1,5 @@
 const express = require('express');
 
-// 
-// Rutas de OBSERVACIONES, las usa la sincronización offline first de la app
-// Quedan disponibles bajo plantas observaciones, porque el archivo plantas las conecta
-// 
-// Cada observación se identifica con un uuid que crea el celular
-// Una observación pertenece a una planta, y la planta a un usuario
-// por eso siempre se revisa que la planta sea del usuario que lo pide
-// 
-
 // Revisa que la fecha tenga formato AAAA MM DD HH MM SS y que exista de verdad
 // Regresa el mensaje de error, o texto vacío si todo está bien
 function revisarFecha(fecha) {
@@ -86,8 +77,7 @@ module.exports = (db) => {
   });
 
   // CONSULTAR OBSERVACIONES
-  // Regresa las observaciones activas de TODAS las plantas activas del usuario
-  // Las eliminadas o invalidadas no se envían, la app las separa por planta
+  // Regresa las observaciones de las plantas activas del usuario
   router.get('/', async (req, res) => {
     try {
       const [observaciones] = await db.query(

@@ -1,15 +1,5 @@
 const express = require('express');
 
-//
-// Rutas de CUIDADOS, las usa la sincronización offline first de la app
-// Quedan disponibles bajo plantas cuidados, porque el archivo plantas las conecta
-//
-// Igual que las plantas, cada cuidado se identifica con un uuid que crea
-// el celular Un cuidado pertenece a una planta, y la planta a un usuario
-// por eso siempre se revisa que la planta sea del usuario que lo pide
-//
-
-// Revisa que la fecha tenga formato AAAA MM DD, que exista de verdad y que no sea futura
 // Regresa el mensaje de error, o si todo está bien
 function revisarFecha(fecha) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || '')) {

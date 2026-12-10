@@ -1,5 +1,4 @@
-// funciones para trabajar con fechas en formato AAAA MM DD
-// se usan en plantas, cuidados y recordatorios
+// funciones para trabajar con fechas en formato AAAA MM DD en plantas, cuidados y recordatorios
 
 function aTexto(fecha: Date): string {
   const mes = String(fecha.getMonth() + 1).padStart(2, '0');

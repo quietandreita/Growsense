@@ -1,6 +1,6 @@
 import { obtenerDb } from './database';
 
-// Cuentas que se crearon en el celular, sin servidor
+// Cuentas que se crearon en el celular sin servidor
 // Su id es NEGATIVO, así nunca se confunde con el id de un usuario del servidor
 
 export interface FilaUsuarioLocal {
@@ -82,7 +82,6 @@ export async function cambiarContrasena(id: number, contrasenaHash: string, sal:
 }
 
 // Una cuenta local no se sincroniza, sus cambios pendientes se descartan
-// así no aparecen avisos de sincronización que nunca van a terminar
 export async function vaciarColas(idUsuario: number): Promise<void> {
   const db = await obtenerDb();
   await db.withTransactionAsync(async () => {

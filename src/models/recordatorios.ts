@@ -1,18 +1,18 @@
 import { TipoCuidado } from './cuidados';
 import { diasEntre, fechaDeHoy, sumarDias } from './fechas';
 
-// Recordatorio tal como lo usa la app, viene de SQLite
+// Recordatorio como lo usa la app, viene de SQLite
 export interface Recordatorio {
   uuid: string;
   uuid_planta: string;
   id_usuario: number;
   id_tipo_cuidado: number;
-  tipo: string; // nombre del tipo, por ejemplo RIEGO
-  frecuencia_dias: number; // cada cuántos días toca el cuidado
+  tipo: string; 
+  frecuencia_dias: number; 
   activo: boolean; // false no genera notificaciones
-  fecha_creacion: string; // AAAA MM DD
+  fecha_creacion: string; 
   ultima_fecha: string | null; // fecha del último cuidado válido de ese tipo, null si no hay
-  proxima_fecha: string; // se CALCULA, última fecha frecuencia
+  proxima_fecha: string; // se calcula, última fecha + frecuencia
   pendiente: boolean; // true tiene cambios que aún no se sincronizan
 }
 
@@ -42,7 +42,7 @@ export interface NuevoRecordatorio {
   fecha_creacion: string;
 }
 
-// 4 1 5 La próxima fecha fecha del último cuidado válido frecuencia
+// La próxima fecha fecha del último cuidado válido frecuencia
 // Si la planta todavía no tiene cuidados de ese tipo, se cuenta desde que se creó el recordatorio
 export function calcularProximaFecha(
   ultimaFecha: string | null,

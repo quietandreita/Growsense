@@ -1,13 +1,13 @@
 import { fechaExiste } from './fechas';
 
-// Planta tal como la usa la app, viene de la base de datos local SQLite
+// estructura de la tabla plantas en SQLite, tal como la usa la app
 export interface Planta {
   uuid: string; // identificador único que crea el celular
   id_usuario: number;
   nombre: string;
   especie: string | null;
   descripcion: string | null;
-  fecha_adquisicion: string | null; // formato AAAA MM DD
+  fecha_adquisicion: string | null; 
   foto_local: string | null; // nombre del archivo guardado en el celular
   foto_remota: string | null; // nombre del archivo guardado en el servidor
   pendiente: boolean; // true tiene cambios que aún no se sincronizan
