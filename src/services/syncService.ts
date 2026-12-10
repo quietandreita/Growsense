@@ -3,6 +3,7 @@ import * as cuidadoRepo from '../database/cuidadoRepository';
 import * as observacionRepo from '../database/observacionRepository';
 import * as repo from '../database/plantaRepository';
 import * as recordatorioRepo from '../database/recordatorioRepository';
+import * as usuarioLocalRepo from '../database/usuarioLocalRepository';
 import { FilaPlanta } from '../database/plantaRepository';
 import { CuidadoRemoto, TipoCuidado } from '../models/cuidados';
 import { ObservacionRemota } from '../models/observaciones';
@@ -10,7 +11,7 @@ import { PlantaRemota } from '../models/plantas';
 import { calcularProximaFecha, RecordatorioRemoto } from '../models/recordatorios';
 import { ItemCola, ItemColaCuidado, ItemColaObservacion, ItemColaRecordatorio, Operacion, ResultadoSync } from '../models/sincronizacion';
 import { esErrorDeRed, estadoHttp, peticion } from './api';
-import { obtenerSesion } from './authService';
+import { esCuentaLocal, obtenerSesion } from './authService';
 import { archivoFotoLocal } from './fotoService';
 import { reprogramarNotificaciones } from './notificacionService';
 
@@ -59,7 +60,7 @@ export function sincronizarEnSegundoPlano(): void {
 
 export async function contarCambiosPendientes(): Promise<number> {
   const usuario = await obtenerSesion();
-  if (!usuario) return 0;
+  if (!usuario || esCuentaLocal(usuario)) return 0; // una cuenta local no tiene nada que sincronizar
   const plantas = await repo.contarPendientes(usuario.id_usuario);
   const cuidados = await cuidadoRepo.contarPendientes(usuario.id_usuario);
   const recordatorios = await recordatorioRepo.contarPendientes(usuario.id_usuario);
@@ -137,6 +138,13 @@ async function ejecutarSincronizacion(): Promise<ResultadoSync> {
     const usuario = await obtenerSesion();
     if (!usuario) return { exito: false, mensaje: 'No hay una sesión activa' };
     const idUsuario = usuario.id_usuario;
+
+    // Una cuenta local no tiene servidor, sus datos viven solo en este celular
+    if (esCuentaLocal(usuario)) {
+      await usuarioLocalRepo.vaciarColas(idUsuario);
+      await reprogramarNotificaciones();
+      return { exito: true, mensaje: 'Cuenta local, sin servidor' };
+    }
 
     // 1 SUBIR los cambios pendientes
     // Primero las plantas

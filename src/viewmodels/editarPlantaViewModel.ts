@@ -1,9 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { DatosPlanta, validarDatosPlanta } from '../models/plantas';
-import { fotoParaMostrar, seleccionarFoto } from '../services/fotoService';
+import { fotoParaMostrar, seleccionarFoto, tomarFoto } from '../services/fotoService';
 import { editarPlanta, obtenerPlanta } from '../services/plantaService';
-import { avisar } from './dialogos';
+import { avisar, elegirOrigenFoto } from './dialogos';
 
 export function useEditarPlantaViewModel() {
   const router = useRouter();
@@ -39,9 +39,16 @@ export function useEditarPlantaViewModel() {
     setDatos((actual) => ({ ...actual, [campo]: valor }));
   };
 
+  // pregunta si se toma la foto o se elige de la galería
   const elegirFoto = async () => {
-    const ubicacion = await seleccionarFoto();
-    if (ubicacion) cambiar('fotoNueva', ubicacion);
+    const origen = await elegirOrigenFoto();
+    if (!origen) return;
+    try {
+      const ubicacion = origen === 'camara' ? await tomarFoto() : await seleccionarFoto();
+      if (ubicacion) cambiar('fotoNueva', ubicacion);
+    } catch (e: any) {
+      setError(e.message);
+    }
   };
 
   const guardar = async () => {

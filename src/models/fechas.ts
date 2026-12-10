@@ -12,14 +12,14 @@ export function fechaDeHoy(): string {
   return aTexto(new Date());
 }
 
-// revisa que la fecha exista de verdad, por ejemplo el 31 de febrero no existe
+// revisa que la fecha exista de verdad
 export function fechaExiste(fecha: string): boolean {
   const [anio, mes, dia] = fecha.split('-').map(Number);
   const real = new Date(Date.UTC(anio, mes - 1, dia));
   return real.getUTCFullYear() === anio && real.getUTCMonth() === mes - 1 && real.getUTCDate() === dia;
 }
 
-// suma días a una fecha, JavaScript se encarga de pasar al mes o año siguiente
+// suma días a una fecha, JavaScript pasa al mes o año siguiente
 export function sumarDias(fecha: string, dias: number): string {
   const [anio, mes, dia] = fecha.split('-').map(Number);
   return aTexto(new Date(anio, mes - 1, dia + dias));

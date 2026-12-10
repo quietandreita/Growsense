@@ -2,7 +2,7 @@
 // Si usas emulador de Android, 10 0 2 2
 
 // export const API_URL = 'http://192.168.1.77:3000'; // IP
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://192.168.1.77:3000';
+export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://10.186.47.143:3000';
 // Crea un error con datos extra
 // esErrorDeRed, true cuando no se pudo llegar al servidor, sin internet, servidor apagado
 // estado, el código HTTP que respondió el servidor, 404, 400, 500

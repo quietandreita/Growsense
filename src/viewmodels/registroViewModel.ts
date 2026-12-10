@@ -30,13 +30,18 @@ export function useRegistroViewModel() {
     try {
       setCargando(true);
       setError('');
-      await registrarUsuario({
+      const local = await registrarUsuario({
         nombre: datos.nombre,
         apellido: datos.apellido,
         correo: datos.correo,
         contrasena: datos.contrasena,
       });
-      avisar('Listo', 'Tu cuenta fue creada, ya puedes iniciar sesión');
+      avisar(
+        'Listo',
+        local
+          ? 'Sin conexión, tu cuenta fue creada solo en este celular, ya puedes iniciar sesión'
+          : 'Tu cuenta fue creada, ya puedes iniciar sesión'
+      );
       router.replace('/login');
     } catch (e: any) {
       setError(e.message);

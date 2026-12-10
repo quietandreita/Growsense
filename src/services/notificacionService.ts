@@ -7,13 +7,11 @@ import storage, { StorageKeys } from './storageService';
 
 // 
 // NOTIFICACIONES LOCALES, las programa el propio celular, no necesitan servidor
-// 
-// Idea sencilla, cada vez que algo cambia, se CANCELAN todas las notificaciones
-// programadas y se vuelven a programar solo las de los recordatorios ACTIVOS
+// Cada vez que algo cambia, se CANCELAN todas las notificaciones programadas y se vuelven a programar solo las de los recordatorios ACTIVOS
 // Así un recordatorio desactivado, o de una planta eliminada deja de avisar
 // 
 
-const HORA_DEL_AVISO = 9; // las notificaciones llegan a las 9,00 am
+const HORA_DEL_AVISO = 18; 
 const CANAL = 'recordatorios';
 
 // Android necesita un canal para mostrar notificaciones
@@ -66,7 +64,8 @@ export async function reprogramarNotificaciones(pedirPermiso = false): Promise<v
 
     for (const r of recordatorios) {
       const [anio, mes, dia] = r.proxima_fecha.split('-').map(Number);
-      const momento = new Date(anio, mes - 1, dia, HORA_DEL_AVISO, 0, 0);
+      //const momento = new Date(anio, mes - 1, dia, HORA_DEL_AVISO, 0, 0);
+      const momento = new Date(Date.now() + 3000);
 
       // Solo se programan avisos futuros, los vencidos se ven en la pantalla de recordatorios
       if (momento.getTime() <= ahora.getTime()) continue;
@@ -83,7 +82,7 @@ export async function reprogramarNotificaciones(pedirPermiso = false): Promise<v
         },
       });
     }
-  } catch {
-    // Las notificaciones son un extra, no deben romper el guardado de datos
+  } catch (e) {
+    
   }
 }

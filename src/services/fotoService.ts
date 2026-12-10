@@ -15,6 +15,25 @@ export async function seleccionarFoto(): Promise<string | null> {
   return resultado.assets[0].uri;
 }
 
+// Abre la cámara para tomar la foto en ese momento
+// Regresa la ubicación de la foto, o null si cancelan
+export async function tomarFoto(): Promise<string | null> {
+  const permiso = await ImagePicker.requestCameraPermissionsAsync();
+  if (!permiso.granted) {
+    throw new Error('Sin permiso para usar la cámara, actívalo en los ajustes del celular');
+  }
+
+  const resultado = await ImagePicker.launchCameraAsync({
+    mediaTypes: ['images'],
+    allowsEditing: true, // permite recortar
+    aspect: [4, 3],
+    quality: 0.7, // reduce el peso de la imagen
+  });
+
+  if (resultado.canceled) return null;
+  return resultado.assets[0].uri;
+}
+
 // La foto elegida está en una carpeta temporal Aquí se copia a la carpeta permanente de la app
 // para que siga existiendo aunque no haya internet Regresa SOLO el nombre del archivo
 // la ruta completa puede cambiar entre actualizaciones de la app

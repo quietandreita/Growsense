@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { DatosPlanta, validarDatosPlanta } from '../models/plantas';
-import { seleccionarFoto } from '../services/fotoService';
+import { seleccionarFoto, tomarFoto } from '../services/fotoService';
 import { idTipoRiego } from '../services/cuidadoService';
 import { registrarPlanta } from '../services/plantaService';
 import { programarRecordatorio } from '../services/recordatorioService';
-import { avisar } from './dialogos';
+import { avisar, elegirOrigenFoto } from './dialogos';
 
 export function useRegistrarPlantaViewModel() {
   const router = useRouter();
@@ -24,10 +24,16 @@ export function useRegistrarPlantaViewModel() {
     setDatos((actual) => ({ ...actual, [campo]: valor }));
   };
 
-  // abre la galería y guarda la foto elegida
+  // pregunta si se toma la foto o se elige de la galería, y guarda la que resulte
   const elegirFoto = async () => {
-    const uri = await seleccionarFoto();
-    if (uri) cambiar('fotoNueva', uri);
+    const origen = await elegirOrigenFoto();
+    if (!origen) return;
+    try {
+      const uri = origen === 'camara' ? await tomarFoto() : await seleccionarFoto();
+      if (uri) cambiar('fotoNueva', uri);
+    } catch (e: any) {
+      setError(e.message);
+    }
   };
 
   const guardar = async () => {
