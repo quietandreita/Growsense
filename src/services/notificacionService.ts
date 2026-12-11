@@ -7,7 +7,6 @@ import storage, { StorageKeys } from './storageService';
  
 // Notificaciones locales, las programa el propio celular, no necesitan servidor
 
-
 const HORA_DEL_AVISO = 10; 
 const CANAL = 'recordatorios';
 
