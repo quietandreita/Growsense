@@ -41,6 +41,7 @@ async function hayPermiso(pedirlo: boolean): Promise<boolean> {
 }
 
 // pedirPermiso true solo cuando el usuario acaba de programar o cambiar un recordatorio
+
 export async function reprogramarNotificaciones(pedirPermiso = false): Promise<void> {
   try {
     const usuario = await obtenerSesion();
